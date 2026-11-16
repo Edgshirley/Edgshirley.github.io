@@ -40,7 +40,7 @@
 
   // Few colour steps + ordered dithering = banded retro gradient
   const SKY = ramp([[0, '#000000'], [0.3, '#01030a'], [0.65, '#040d28'], [1, '#0a2050']], 14);
-  const SEA = ramp([[0, '#0a2b5a'], [0.5, '#0b3d6a'], [0.85, '#0d5470'], [1, '#147078']], 12);
+  const SEA = ramp([[0, '#08234a'], [0.5, '#093257'], [0.85, '#0a455c'], [1, '#105c63']], 12);
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 + 1 / 32 - 0.5);
 
   function px(x, y, c, a) {
