@@ -53,7 +53,7 @@ function palette(time, season) {
 const FRAG = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform sampler2DArray maps, snows; uniform sampler2D pal, sprites; uniform vec2 view, orgA, orgB, birds[7], moon, sunAt, H, C;
-uniform float time, blend, night, dusk, snowy, alp, cover, rain, flakes, fog, wind, drift, moonTurn, moonOn, warm, work, K, aurora, sea, storm; uniform int A, B; uniform vec3 sunDir; out vec4 o;
+uniform float time, blend, night, dusk, snowy, alp, cover, rain, flakes, fog, wind, drift, moonTurn, moonOn, warm, work, K, aurora, sea, storm, farm, bow, wolf, yule, party; uniform int A, B; uniform vec3 sunDir; out vec4 o;
 float hash(vec2 v){ return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 v){ vec2 i = floor(v), f = fract(v); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -121,7 +121,7 @@ void walkers(int k, ivec2 p, ivec3 d, inout vec3 c){
   if (k == 4) { if (d.g == 13 || d.g == 14 || p.y < 280 || p.y > 330) return; f = int(mod(time * 3.2, 2.));                    // two streams of people and camels through the market
     for (int l = 0; l < 2; l++) { int x = l == 0 ? p.x - int(mod(time * 7. + 560., 1420.)) + 400 : 380 - (p.x - 980 + int(mod(time * 5.5 + 500., 1420.))), y = p.y - (l == 0 ? 279 : 283); if (x < 0 || x > 370 || y < 0 || y > 46) continue;
       vec4 s = texelFetch(sprites, ivec2(x, 160 + y + f * 48), 0); if (s.g > .5) { int v = int(s.r * 255. + .5); c = P(v / 16, v % 16); } } return; }
-  if (k == 0) { if (work < .5) return; bool mow = work < 1.5; f = int(mod(time * (mow ? 2.4 : 1.8), 4.));                 // the farmer: mowing in autumn, sowing in spring
+  if (k == 0) { if (work < .5 || farm < bayer(p)) return; bool mow = work < 1.5; f = int(mod(time * (mow ? 2.4 : 1.8), 4.));                 // the farmer: mowing in autumn, sowing in spring
     ivec2 q = p - ivec2(mow ? 528 : 400 + int(mod(time * 3., 260.)), 326); if (q.x < 0 || q.x >= (mow ? 48 : 40) || q.y < 0 || q.y > 33) return;
     vec4 s = texelFetch(sprites, ivec2(q.x + (mow ? 8 + f * 48 - 2 : 208 + f * 40), q.y + 96), 0); if (s.g > .5) { int v = int(s.r * 255. + .5); c = P(v / 16, v % 16); } return; }
   if (d.g == 13 || d.g == 14) return;
@@ -129,10 +129,22 @@ void walkers(int k, ivec2 p, ivec3 d, inout vec3 c){
     ivec2 q = ivec2(690 - int(mod(time * 1.6 + 60., 330.)), 278 + int(floor(sin(time * .02) * 2.))); q = ivec2(p.x - q.x, p.y - q.y); if (q.x < 0 || q.x > 110 || q.y < 0 || q.y > 11) return;
     vec4 s = texelFetch(sprites, ivec2(110 - q.x, q.y + f * 16), 0); if (s.g > .5) { int v = int(s.r * 255. + .5); c = P(v / 16, v % 16); }
     else if (q.y == 9 && texelFetch(sprites, ivec2(112 - q.x, 8 + f * 16), 0).g > .5) c = P(21, 1); return; }
+  if (wolf > .5) { int howl[10] = int[10](4, 12, 60, 56, 120, 248, 248, 504, 424, 424); int cx = 560, top = 200 + int(texelFetch(sprites, ivec2(cx + 3, 95), 0).r * 255. + .5) - 9; ivec2 q = p - ivec2(cx, top);
+    if (q.x >= 0 && q.x < 9 && q.y >= 0 && q.y < 10 && ((howl[q.y] >> (8 - q.x)) & 1) == 1) { c = q.x == 8 || ((howl[q.y] >> (7 - q.x)) & 1) == 0 ? vec3(.62, .70, .84) : q.x < 2 ? vec3(.16, .20, .31) : vec3(.29, .35, .49); return; } }
   bool herd = alp > .35; int crest = 200 + int(texelFetch(sprites, ivec2(clamp(p.x, 0, 959), 95), 0).r * 255. + .5);
   float speed = herd ? 7. : 3.; int x0 = int(mod(time * speed + (herd ? 130. : 330.), 1160.)) - 160, qx = 150 - (p.x - x0); f = int(mod(time * (herd ? 4. : 2.), 2.));
   if (qx < 0 || qx > 150) return; int qy = p.y - (crest - 11); if (qy < 0 || qy > 13 || p.y > crest + 1) return;
   vec4 s = texelFetch(sprites, ivec2(qx, qy + (herd ? 32 : 64) + f * 16), 0); if (s.g > .5) { int v = int(s.r * 255. + .5); c = P(v / 16, v % 16); } }
+void visitors(vec2 q, inout vec3 c){
+  if (yule > .5) { float gap = 34., t = mod(time, gap), x = t * 46. - 130., y = view.y - 292. - 26. * sin(t * .22) + 3. * sin(t * 2.1); vec2 e = floor(q - vec2(x, y));      // Christmas Eve, and somebody is working late
+    int deer[6] = int[6](10, 6, 126, 124, 68, 130), sled[7] = int[7](24, 60, 316, 510, 510, 252, 1023);
+    for (int i = 0; i < 4; i++) { vec2 z = e - vec2(26. + float(i) * 11., floor(1.5 * sin(t * 6. + float(i)))); if (z.x >= 0. && z.x < 8. && z.y >= 0. && z.y < 6. && ((deer[int(z.y)] >> (7 - int(z.x))) & 1) == 1) c = i == 3 && z.x > 6. && z.y == 2. ? vec3(1., .22, .16) : vec3(.62, .44, .32); }
+    vec2 z = e - vec2(8., 0.); if (z.x >= 0. && z.x < 10. && z.y >= 0. && z.y < 7. && ((sled[int(z.y)] >> (9 - int(z.x))) & 1) == 1) c = z.y < 1. ? vec3(.95) : z.y > 5. ? vec3(.92, .74, .36) : vec3(.78, .18, .18);
+    if (e.y == 3. && e.x > 17. && e.x < 60. && mod(e.x, 2.) < 1.) c = mix(c, vec3(.92, .74, .36), .7);
+    if (e.x < 8. && e.x > -70. && abs(e.y - 5. - 4. * sin(e.x * .13)) < 6. && hash(vec2(floor(q.x), floor(q.y) + floor(time * 5.))) > .93 - .0 + (-e.x) * .0009) c = mix(c, vec3(1., .88, .55), 1. + e.x / 72.); }
+  if (party > .5) for (int i = 0; i < 4; i++) { float w = time / 2.7 + float(i) * .27, n = floor(w) + float(i) * 57., t = fract(w) * 2.7; vec2 o = vec2(view.x * (.4 + .54 * hash(vec2(n, 1.))), view.y - 322. + 74. * hash(vec2(n, 2.))); if (t < .6) { if (abs(q.x - floor(o.x)) < .5 && abs(q.y - mix(view.y - 150., o.y, t / .6)) < 3.) c = vec3(1., .85, .6); continue; } t -= .6;       // midnight, New Year
+      vec2 e = q - floor(o) - vec2(0., t * t * 9.); float a = atan(e.y, e.x) / 6.2832 * 22., l = length(e), sp = hash(vec2(floor(a + .5) + 22. * step(a + .5, 0.), n)), R = (26. + 16. * hash(vec2(n, 5.))) * (1. - exp(-t * 3.2)) * (.72 + .28 * sp), pick = hash(vec2(n, 6.)); vec3 hue = pick < .25 ? vec3(1., .78, .36) : pick < .5 ? vec3(1., .42, .46) : pick < .75 ? vec3(.45, .9, .82) : vec3(.78, .66, 1.);
+      float fade = smoothstep(2.1, .7, t); if (l < R + 1. && l > R * .45 && abs(fract(a + .5) - .5) * l / 22. * 6.2832 < .75) c = mix(c, l > R - 2. ? vec3(1., .97, .88) : hue, fade * smoothstep(R * .4, R, l)); c += hue * .16 * fade * exp(-l / 38.) * exp(-t * 2.); } }
 float fbm3(vec2 v){ return noise(v) * .55 + noise(v * 2.1 + 7.) * .3 + noise(v * 4.3 + 3.) * .15; }
 vec3 sky(ivec2 px, vec3 c){
   vec2 q = vec2(px); float veil = smoothstep(.55, 1., cover);
@@ -160,9 +172,19 @@ vec3 sky(ivec2 px, vec3 c){
     vec2 r = mat2(cos(moonTurn), sin(moonTurn), -sin(moonTurn), cos(moonTurn)) * u; float sea = noise(r * 2.7 + 11.3) * .7 + noise(r * 6. + 3.) * .3;
     vec3 face = sea > .56 ? vec3(.74, .79, .82) : sea > .5 ? vec3(.86, .88, .86) : vec3(.97, .96, .88);
     float glow = mix(.34, 1., max(night, dusk * .8)) * (1. - veil * .85); c = lit > (bayer(px) - .5) * .12 ? mix(c, face, glow) : mix(c, vec3(.1, .14, .24), .5 * night * (1. - veil)); }
+  visitors(q, c);
+  if (night > .5 && snowy < .05 && rain + flakes < .1 && storm < .5) for (int i = 0; i < 4; i++) { float f = float(i); vec2 b = floor(birds[i] + vec2(46. * sin(time * 1.3 + f * 2.) + 16. * sin(time * 3.7 + f), 30. + 16. * sin(time * 1.9 + f * 3.) + 7. * sin(time * 5.1 + f))), e = q - b; float w = abs(e.x), g = sin(time * 17. + f * 2.); if (w <= 3. && (e.y == (g > 0. ? -floor(w * .6) : floor(w * .4)) || (w < .5 && e.y == 1.))) c = vec3(.012, .016, .05); }     // bats, once the birds have gone to bed and it is not winter
   if (night < .5 && rain + flakes < .3 && dusk < .9) for (int i = 0; i < 7; i++) { vec2 b2 = q - floor(birds[i]); float w = abs(b2.x), f = sin(time * 7. + float(i) * 1.9);
       if (w <= 3. && b2.y == (f > .3 ? -floor(w * .5) : f > -.4 ? 0. : floor(w * .5))) c = P(2, 0); }
   return c; }
+void lamp(vec2 p, vec2 at, float size, bool bare, ivec2 px, inout vec3 c){          // the light on the end of his staff
+  vec2 e = p - at; float l = length(e), breath = .92 + .08 * sin(time * 1.7), k = max(0., floor((1. - l / (size * breath)) * 6. + bayer(px) - .5)) / 6. * night;
+  if (!bare) c = mix(c, min(vec3(1), c * vec3(1.9, 2.5, 2.3) + vec3(.03, .11, .11)), k * .85); else c += vec3(.10, .26, .26) * k * k; float d = abs(e.x) + abs(e.y); if (d < .5) c = mix(c, vec3(.97, 1., .98), night); else if (d < 1.5) c = mix(c, vec3(.56, .95, .90), night); else if (d < 2.5 && (e.x == 0. || e.y == 0.)) c = mix(c, vec3(.36, .74, .74), night * (.45 + .35 * sin(time * 2.3))); }
+void dolphins(vec2 p, inout vec3 c){              // on a calm day, if you wait
+  float n = floor(time / 26.), t = mod(time, 26.); for (int i = 0; i < 3; i++) { float u = (t - 2. - float(i) * .5) / 1.5; if (u < 0. || u > 1.3) continue; float x0 = 412. + 26. * hash(vec2(n, 3.)) - float(i) * 17., y0 = 262. + float(i) * 4.;
+    for (int j = 0; j < 13; j++) { float v = u - float(j) * .034; if (v < 0. || v > 1.) continue; vec2 b = floor(vec2(x0 + v * 30., y0 - 34. * v * (1. - v))), e = p - b; float up = j < 2 ? 0. : j < 8 ? 1. : 0., low = j < 2 ? 0. : j < 9 ? 1. : 0.;
+      if (abs(e.x) < .5 && e.y >= -up && e.y <= low) c = e.y > .5 ? P(3, 2) : P(2, 1); if ((j == 6 && e.x == 0. && e.y == -2.) || (j == 7 && e.x == 0. && (e.y == -2. || e.y == -3.))) c = P(2, 0); if (j == 12 && abs(e.y) < 1.5 && e.x == 0.) c = P(2, 0); }
+    vec2 z = p - vec2(x0 + (u < .5 ? 0. : 30.), y0); if ((u < .22 || u > .9) && abs(z.x) < 4. && z.y <= 0. && z.y > -4. && hash(p + floor(time * 9.)) > .62) c = P(8, 7); } }
 vec3 paint(int k, ivec2 p, ivec2 px){
   ivec2 src; ivec3 d = scene(k, p, src); open = d.r / 16 == 0 && d.g == 0; int ramp = d.r / 16, st = d.r - ramp * 16, row = ramp;
   vec2 sn = floor(texelFetch(snows, ivec3(clamp(src, ivec2(0), ivec2(959, 359)), k), 0).rg * 255. + .5); float need = sn.x, level = k >= 2 ? alp : snowy;
@@ -173,6 +195,9 @@ vec3 paint(int k, ivec2 p, ivec2 px){
   vec3 c = P(row, st);
   if (ramp == 0 && d.g == 0) c = sky(px, c);
   if (k != 1) walkers(k, p, d, c); if (k == 2) camp(p, px, d, c); if (d.g == 14 && night + dusk > .5) c = vec3(1., .78, .42);
+  if (k == 5 && sea < .4 && night < .5 && dusk < .95 && rain < .1 && p.y > 214 && ramp == 8) dolphins(vec2(p), c);
+  if (bow > .01 && ramp < 5 && k < 5 && p.y < 262) { vec2 e = vec2(px) - vec2(view.x - sunAt.x, view.y - 92.); float w = (length(e) - 178.) / 3.4; if (w >= 0. && w < 6. && e.y < 0.) { int i = int(w); vec3 h = i == 0 ? vec3(.60, .45, .88) : i == 1 ? vec3(.36, .58, .95) : i == 2 ? vec3(.42, .82, .55) : i == 3 ? vec3(.98, .90, .46) : i == 4 ? vec3(.99, .66, .36) : vec3(.93, .38, .38); c = mix(c, h, bow * (ramp == 0 ? .62 : .36) * smoothstep(0., -50., e.y)); } }      // a rainbow, always opposite the sun
+  if (night > .02 && k != 2) { vec2 at = k == 0 ? vec2(236., 296.) : k == 1 ? vec2(555., 306. + floor(sin(time * 1.2) * .9 + .5)) : k == 3 ? vec2(711., 247.) : k == 4 ? vec2(643., 321. + floor(1.5 * sin(time * 1.1))) : vec2(604., 279.); lamp(vec2(p), at, k == 0 ? 24. : k == 1 ? 15. : k == 4 ? 24. : 34., ramp == 0, px, c); }
   if (warm > .5 && night > .5 && k < 2 && ramp != 0 && p.y > (k == 1 ? 190 : 285) && rain < .1) {                   // fireflies on summer nights
     vec2 cell = floor(vec2(p) / 23.), q = cell * 23. + 4. + floor(15. * vec2(hash(cell), hash(cell + 9.))) + floor(3. * vec2(sin(time * .7 + cell.x), cos(time * .6 + cell.y)));
     float on = smoothstep(-.4, .6, sin(time * .8 + hash(cell) * 40.)); if (hash(cell + 3.) > .72) { vec2 e = abs(vec2(p) - q); if (e.x + e.y < 1.) c = mix(c, vec3(1., .95, .62), on); else if (e.x + e.y < 2.) c = mix(c, vec3(.86, .78, .32), .6 * on); } }
@@ -235,7 +260,7 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   tex(2, 'pal', T2, () => gl.texImage2D(T2, 0, gl.RGBA, 16, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)); gl.activeTexture(gl.TEXTURE2);
 
   // everything below eases towards whatever the page last asked for
-  const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0 }, want = { ...now }, keys = Object.keys(now);
+  const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0, farm: 1, bow: 0, wolf: 0, yule: 0, party: 0 }, want = { ...now }, keys = Object.keys(now);
   let asked = season, cols = null, moon = { on: 0, x: .8, y: .2, turn: 0, sun: [0, 0, 1] }, sunny = { x: .8, y: .5 }, first = true; const bytes = new Uint8Array(16 * ROWS * 4);
   const st = { A: 0, B: 0, blend: 0, t: 20, vw: 1, vh: 1, css: 1, phone: 0, n: 1, slip: 60, drift: 0, odd: 0, read: 0, low: 1 };
   function recolour(k) {

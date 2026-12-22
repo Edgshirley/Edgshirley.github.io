@@ -13,7 +13,8 @@ let place = homeCity(), live = FAIR, reached = null, info = {};
 const world = await createWorld($('#world'), pick.season === 'live' ? season(new Date(), place.lat) : pick.season).catch(e => (console.warn(e), null)); if (!world) root.classList.add('flat');
 const clock = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: place.tz }).format(new Date());
 const hour = () => +clock().slice(0, 2);
-let dressed = '', dressTrail = () => {};
+let dressed = '', dressTrail = () => {}, wet = false, bowEnds = 0;
+const today = () => ask.get('day') ?? new Intl.DateTimeFormat('en-GB', { month: '2-digit', day: '2-digit', timeZone: place.tz }).formatToParts(new Date()).filter(p => p.type !== 'literal').reverse().map(p => p.value).join('-');   // as 12-25
 function apply() {
   const date = new Date(), h = sunHeight(date, place), sky = pick.sky === 'live' ? live : SKY[pick.sky], s = pick.season === 'live' ? season(date, place.lat) : pick.season;
   let night = 1 - ss(-9, -2, h), dusk = Math.min(1 - night, 1 - ss(1, 8, h)); const real = sun(date, place); let dawn = +real.rising, disc = real;
@@ -21,8 +22,11 @@ function apply() {
   const at = pick.time === 'night' && h > -6 ? nextNight(date) : date, m = moon(at, place), wide = innerWidth >= 900;
   const alp = Math.max({ winter: .8, spring: .46, summer: .1, autumn: .27 }[s], sky.flakes ? .72 + .2 * sky.flakes : 0);
   const snowy = clamp(Math.max(pick.season === 'live' ? snowFor(s, place.lat) : snowFor(s, 50), sky.flakes ? .5 + .22 * sky.flakes : 0, sky.depth ? .45 + Math.min(.4, sky.depth) : 0));
-  world?.set({ season: s, night, dusk, dawn, sea: sky.sea, storm: sky.storm, sun: { x: wide ? .5 + .46 * disc.x : disc.x, y: disc.y }, snowy, alp, cover: sky.cover, rain: sky.rain, flakes: sky.flakes, fog: Math.max(sky.fog, dusk * dawn * .13), wind: sky.wind || .12, warm: +(s === 'summer'), aurora: clamp((Math.abs(place.lat) - 56) / 6), moon: { ...m, on: +(m.on && (night > .5 || m.alt > 7)), x: wide ? .56 + .37 * m.x : m.x } });
-  root.dataset.light = night > .5 ? 'night' : 'day'; info = { sky, s, night, dusk, m, tropic: Math.abs(place.lat) < 23.4 }; if (s !== dressed) { dressed = s; dressTrail(); }
+  // little things that only happen when they really would
+  const day = today(), out = night < .5 && !sky.storm && sky.rain < .5 && sky.flakes < .3, dark = night > .5, clear = sky.cover < .75 && !sky.storm; if (sky.rain > .05) { wet = true; bowEnds = 0; } else if (wet) { wet = false; bowEnds = Date.now() + 7e4; setTimeout(apply, 7.1e4); }
+  const rare = { bow: +(Date.now() < bowEnds && night + dusk < .5), wolf: +(dark && clear && m.on && m.lit > .97), yule: +(dark && !sky.storm && /^12-2[45]$/.test(day)), party: +(dark && !sky.storm && /^(12-31|01-01)$/.test(day)) };
+  world?.set({ farm: +out, ...rare, season: s, night, dusk, dawn, sea: sky.sea, storm: sky.storm, sun: { x: wide ? .5 + .46 * disc.x : disc.x, y: disc.y }, snowy, alp, cover: sky.cover, rain: sky.rain, flakes: sky.flakes, fog: Math.max(sky.fog, dusk * dawn * .13), wind: sky.wind || .12, warm: +(s === 'summer'), aurora: clamp((Math.abs(place.lat) - 56) / 6), moon: { ...m, on: +(m.on && (night > .5 || m.alt > 7)), x: wide ? .56 + .37 * m.x : m.x } });
+  root.dataset.light = night > .5 ? 'night' : 'day'; info = { sky, s, night, dusk, m, out, day, ...rare, tropic: Math.abs(place.lat) < 23.4 }; if (s !== dressed) { dressed = s; dressTrail(); }
   $('#status').textContent = innerWidth < 900 ? [place.name, live.name && pick.sky === 'live' ? `${live.temp}°C` : null].filter(Boolean).join(', ') : [place.name, pick.time === 'live' ? clock() : pick.time, pick.sky === 'live' ? (live.name ? `${live.temp}°C, ${live.name}` : null) : pick.sky].filter(Boolean).join(', ');
   for (const f of $$('fieldset')) $$('button', f).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === pick[f.dataset.set]));
 }
@@ -52,10 +56,10 @@ const lines = {
   day: 'Ah, lovely. Good light for walking.', sunset: 'My favourite bit of the day.', night: 'Lights out. Look up!', spring: 'Blossom’s out! And someone’s planting.', summer: 'Hat stays on. It’s a wizard thing.', autumn: 'Harvest time. Mind the scythe.', winter: 'Brr. Good thing I packed a stew.',
   clear: 'Not a cloud up there.', cloud: 'I ordered the big fluffy ones.', rain: 'Great. This hat isn’t waterproof.', snow: 'Snow! Deeper up in the mountains.', fog: 'Mind your step. Can’t see my own beard.',
   moved: () => `${place.name}! It’s ${clock()} there. ${place.lat < -23.4 && info.s === 'summer' ? `Summer in ${new Intl.DateTimeFormat('en-GB', { month: 'long' }).format(new Date())}, very odd.` : info.night > .5 ? 'Bit dark, isn’t it.' : 'Nice spot.'}`,
-  here: () => { const k = info.sky; return k.storm ? 'Rough out there. Not a sailing day.' : k.sea > .6 ? 'Blowing a bit. Hats are at risk.' : k.flakes ? 'It’s snowing. Mind your boots.' : k.rain ? 'It’s raining, so I’ll keep this short.' : k.fog > .6 ? 'Foggy. I’m the one in the red hat.' : info.night > .5 ? (Math.abs(place.lat) > 58 && k.cover < .6 ? 'Look up! You get the lights where you are.' : info.m.alt > 3 ? `The moon’s ${lit()}% lit tonight. That’s the real one.` : 'No moon up yet. The real one’s below the horizon.') : { winter: 'Snow’s on the tops. Wrap up.', spring: 'Everything’s growing again.', summer: 'Proper wheat weather, this.', autumn: 'The woods are showing off.' }[info.s]; },
+  here: () => { const k = info.sky; return info.yule ? 'Merry Christmas! Keep an eye on the sky.' : info.party ? 'Happy New Year! Mind the bangs.' : info.bow ? 'Rainbow! Turn round and there’s the sun. Always.' : info.wolf ? 'Full moon. That wasn’t me howling.' : k.storm ? 'Rough out there. Not a sailing day.' : k.sea > .6 ? 'Blowing a bit. Hats are at risk.' : k.flakes ? 'It’s snowing. Mind your boots.' : k.rain ? 'It’s raining, so I’ll keep this short.' : k.fog > .6 ? 'Foggy. I’m the one in the red hat.' : info.night > .5 ? (Math.abs(place.lat) > 58 && k.cover < .6 ? 'Look up! You get the lights where you are.' : info.m.alt > 3 ? `The moon’s ${lit()}% lit tonight. That’s the real one.` : 'No moon up yet. The real one’s below the horizon.') : { winter: 'Snow’s on the tops. Wrap up.', spring: 'Everything’s growing again.', summer: 'Proper wheat weather, this.', autumn: 'The woods are showing off.' }[info.s]; },
 };
 const chat = [
-  [() => `${hello()} Edward’s busy, so you get me.`, () => ({ autumn: '@Hello! Can’t stop, got a field to cut.', spring: '@Hello there! Wheat goes in today.' }[info.s] ?? lines.here()), () => lines.here(), () => 'Scroll on. I’ll walk you round.', () => 'Bottom right, you can pick your own weather.'],
+  [() => `${hello()} Edward’s busy, so you get me.`, () => !info.out && world && 'autumn spring'.includes(world.season) ? info.night > .5 ? 'Farmer’s gone in for his supper. I’ve got my light.' : 'Farmer’s gone in. Sensible man.' : ({ autumn: '@Hello! Can’t stop, got a field to cut.', spring: '@Hello there! Wheat goes in today.' }[info.s] ?? lines.here()), () => lines.here(), () => 'Scroll on. I’ll walk you round.', () => 'Bottom right, you can pick your own weather.'],
   [() => 'Best tree in the valley, this.', () => 'Edward would rather be under the water than looking at it.', () => lines.here()],
   [() => 'Stew’s nearly done. Have a read while you wait.', () => 'One bot, simmered overnight. Season to taste.', () => 'The poker bot never helps with the washing up.', () => ({ winter: 'Don’t mind the reindeer. They’re after the stew.', spring: 'Snow’s melting. Mud next.', summer: 'Only the tops keep their snow in summer. Listen to those bees.', autumn: 'First snow’s creeping down. Good stew weather.' }[info.s])],
   [() => 'Made it! See the caravan, way down there?', () => 'Cold this side, desert that side. That’s a caravan, heading for the towns.', () => 'Thin air up here. Tight spreads, though.', () => 'My knees are 400 years old, you know.'],
@@ -64,7 +68,7 @@ const chat = [
 ];
 const bubble = $('#bubble'), say = $('.say'); let stop = 0, turn = 0, spoken = '', shown = 0, wait = 1.2, words = '';
 let who = '', shape = '';
-function speak(t) { words = typeof t === 'function' ? t() : t; who = words[0] === '@' ? 'farmer' : ''; if (who) words = words.slice(1); if (who && world && (world.season !== 'autumn' && world.season !== 'spring' || world.head(0, who).x > innerWidth - 24)) { who = ''; words = lines.here(); } shown = calm.matches ? words.length : 0; bubble.setAttribute('aria-label', `The ${who || 'wizard'} says: ${words} Press for another line.`); wait = 11; paintWords(); }
+function speak(t) { words = typeof t === 'function' ? t() : t; who = words[0] === '@' ? 'farmer' : ''; if (who) words = words.slice(1); if (who && world && (!info.out || world.season !== 'autumn' && world.season !== 'spring' || world.head(0, who).x > innerWidth - 24)) { who = ''; words = lines.here(); } shown = calm.matches ? words.length : 0; bubble.setAttribute('aria-label', `The ${who || 'wizard'} says: ${words} Press for another line.`); wait = 11; paintWords(); }
 function paintWords() { const n = Math.floor(shown), key = words + n; if (key === spoken) return; spoken = key; const rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = words.slice(n); say.replaceChildren(words.slice(0, n), rest); }
 bubble.addEventListener('click', () => { turn++; speak(chat[stop][turn % chat[stop].length]); });
 let tail = 40;
@@ -82,6 +86,7 @@ function puff() {                                          // a cloud made of ov
 function wizard(dt, k, still) {
   if (k !== stop) { stop = k; turn = 0; words = ''; wait = .35; }
   if (!still || !world || innerWidth < 900 && dim < .5) { bubble.style.opacity = 0; bubble.style.visibility = 'hidden'; return; }
+  if (who && !info.out) { who = ''; wait = 0; }
   wait -= dt; if (wait <= 0) { if (words) turn++; speak(chat[stop][turn % chat[stop].length]); }
   if (!words) { bubble.style.visibility = 'hidden'; return; } if (shown < words.length) { shown = Math.min(words.length, shown + dt * 38); paintWords(); }
   bubble.hidden = false; puff(); const p = world.head(k, who), w = bubble.offsetWidth, x = clamp(p.x - 40, 16, innerWidth - w - 16);
