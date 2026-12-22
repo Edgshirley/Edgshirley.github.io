@@ -106,16 +106,12 @@ function reading() {                                       // how much of the vi
   const H = innerHeight, phone = innerWidth < 900; let k = clamp(1 - eased / .25) * (phone ? .6 : .72), low = 1;
   for (const [a, z, open] of pages) { const t = a.getBoundingClientRect().top, b = z.getBoundingClientRect().bottom, n = clamp((H * (phone ? 1.06 : .95) - t) / (H * .3)) * clamp((b - H * .06) / (H * .22)) * (open ? .8 : 1); if (n > k) { k = n; low = open ? 1 : 0; } }
   dim += (low - dim) * .12; return k; }
-const span = e => { const g = document.createRange(); g.selectNodeContents(e); return g; }, blocks = [...$$('h1, .plate', first), ...$$('.place .title, .place .card, .place .plate')].map(e => [e.matches('.card') ? e : span(e), first.contains(e), e]);
-function shades() {                                        // where the words are, so dusk can gather behind them and nowhere else
-  const H = innerHeight, v = clamp(1 - eased / .2), out = []; for (const [g, top, e] of blocks) { if (top && v < .02) continue; const b = g.getBoundingClientRect(); if (b.bottom < -60 || b.top > H + 60 || !b.width) continue; let k = top ? v : Math.min(1, Math.max(0, (H * 1.02 - b.top) / (H * .16))); if (e.closest('#hello') && e === bye) k *= clamp((eased - 4.84) / .12); if (k > .01) out.push([b.left + b.width / 2, b.top + b.height / 2, b.width / 2, b.height / 2, .78 * k]); }
-  return out; }
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (ms - last) / 1000); if (dt < 1 / 75 || document.hidden) return; last = ms;
   const goal = journey(); eased = eased === null || calm.matches || Math.abs(goal - eased) > 1.5 ? goal : eased + (goal - eased) * (1 - Math.exp(-dt * 8)); if (Math.abs(goal - eased) < .001) eased = goal;
   const i = Math.min(stops.length - 2, Math.floor(eased)), t = calm.matches ? Math.round(eased - i) : eased - i, A = +stops[i].dataset.scene, B = +stops[i + 1].dataset.scene;
   if (world) { A === B ? world.go(A, A, 0) : world.go(A, B, t); world.step(dt, calm.matches); }
-  reading(); world?.shade(shades()); const v = clamp(1 - eased / .2); first.style.opacity = v; first.style.visibility = v < .02 ? 'hidden' : 'visible'; first.style.transform = calm.matches ? '' : `translateY(${(1 - v) * -24}px)`;
+  reading(); const v = clamp(1 - eased / .2); first.style.opacity = v; first.style.visibility = v < .02 ? 'hidden' : 'visible'; first.style.transform = calm.matches ? '' : `translateY(${(1 - v) * -24}px)`;
   bye.style.opacity = clamp((eased - 4.84) / .12); bye.style.pointerEvents = eased > 4.9 ? '' : 'none'; hike(eased); const k = Math.round(eased), scene = k; wizard(dt, scene, A === B || Math.abs(eased - k) < .06);
   for (const a of arts) if (a.on && !(calm.matches && a.done)) { a.t += dt; if (Math.floor(a.t * 12) !== Math.floor((a.t - dt) * 12) || !a.done) { drawArt(a.c, calm.matches ? 6 : a.t); a.done = true; } }
 }
