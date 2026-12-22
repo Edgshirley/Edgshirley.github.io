@@ -35,7 +35,8 @@ const SEASON = { summer: {}, spring: { 7: '16361f 21502a 34702f 50903a 78b048 a2
   autumn: { 7: '1c2a1c 2e3f24 465429 646c30 85843a a79c48 c4b45c ddd084', 14: '4e3a20 6c5228 8c6c32 ab863e c6a150 dabb6c ead494', 20: '2c2c14 46421a 665c20 8c7a28 b29a34 d2b848 e8d06a f6e79c', 4: '3a4040 545148 706250 8e7558 ac8e68 c2a884 d2c0a4 e0d8c8' },
   winter: { 7: '1a2c28 26402f 37563a 4d6b45 67835a 859a6c a4b283 c4caa2', 14: '34382a 474a32 5c5a3c 726c4a 8b815c a69a76 c2b698', 20: '30291f 463a28 5f4e33 7a6641 967f52 b29a69 cbb486 e0cda4', 4: '1f3338 2c4348 3c5356 4f6466 667a7a 80918f a0adaa c2cbc8', 10: '7a6470 a8929c c8b8b8 d8d0cc cfc4a4 b0a070' } };
 
-const ROWS = 22, PALS = {};
+const LIME = '46425a 625b70 807685 9d9190 b8aa9c cfc0a8 e1d3b6 eee2c6 f8efd8 fffaea';
+const ROWS = 23, PALS = {};
 const TINT = {
   day: c => c,
   sunset: ([r, g, b]) => [r * 1.08 + 12, g * .84 + 2, b * .76 + 14],
@@ -44,7 +45,7 @@ const TINT = {
 };
 export const TIMES = ['sunrise', 'day', 'sunset', 'night'];
 function palette(time, season) {
-  return PALS[time + season] ??= (() => { const out = new Float32Array(16 * ROWS * 3), ramps = [...DAY, ...BROAD[season], DAY[5], SAND];
+  return PALS[time + season] ??= (() => { const out = new Float32Array(16 * ROWS * 3), ramps = [...DAY, ...BROAD[season], DAY[5], SAND, LIME];
     for (let r = 0; r < ROWS; r++) { const own = SPECIAL[time]?.[r], cs = (own ?? SEASON[season][r] ?? ramps[r]).split(' ').map(hex).map(own ? c => c : TINT[time]);
       for (let i = 0; i < 16; i++) out.set(cs[Math.min(i, cs.length - 1)], (r * 16 + i) * 3); }
     return out; })();
@@ -53,7 +54,7 @@ function palette(time, season) {
 const FRAG = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform sampler2DArray maps, snows; uniform sampler2D pal, sprites; uniform vec2 view, orgA, orgB, birds[7], moon, sunAt, H, C;
-uniform float time, blend, night, dusk, snowy, alp, cover, rain, flakes, fog, wind, drift, moonTurn, moonOn, warm, work, K, aurora, sea, storm, farm, bow, wolf, yule, party; uniform int A, B; uniform vec3 sunDir; out vec4 o;
+uniform float time, blend, night, dusk, snowy, alp, cover, rain, flakes, fog, wind, drift, moonTurn, moonOn, warm, work, K, aurora, sea, storm, farm, bow, wolf, yule, party, dust; uniform int A, B; uniform vec3 sunDir; out vec4 o;
 float hash(vec2 v){ return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 v){ vec2 i = floor(v), f = fract(v); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -189,12 +190,16 @@ vec3 paint(int k, ivec2 p, ivec2 px){
   ivec2 src; ivec3 d = scene(k, p, src); open = d.r / 16 == 0 && d.g == 0; int ramp = d.r / 16, st = d.r - ramp * 16, row = ramp;
   vec2 sn = floor(texelFetch(snows, ivec3(clamp(src, ivec2(0), ivec2(959, 359)), k), 0).rg * 255. + .5); float need = sn.x, level = k >= 2 ? alp : snowy;
   if (k != 4 && !(k == 5 && ramp != 2 && ramp != 7) && !(k == 3 && (ramp == 14 || ramp == 13 || ramp == 15)) && d.g != 1 && p.y >= 0 && need < 254.5 && need / 254. < level && ramp != 0) { if (ramp != 3) { st = sn.y > 20. ? int(sn.y / 40. + .5) - 1 : ramp == 2 ? clamp((st * 5 + 1) / 7, 0, 4) : clamp(1 + st * 4 / 6, 1, 4); row = ramp = 3; } }
-  else row = ramp == 14 && (d.g == 12 || k >= 4) ? 21 : d.g == 8 ? 16 + (d.b >> 6) : d.g == 2 && ramp == 5 ? 20 : ramp;
+  else row = ramp == 14 && (d.g == 12 || k >= 4) ? 21 : ramp == 13 && k >= 4 ? 22 : d.g == 8 ? 16 + (d.b >> 6) : d.g == 2 && ramp == 5 ? 20 : ramp;
   float sun = cover * (1. - cover) * 4.;                                                  // slow cloud shadows, only with broken cloud
   if (sun > .2 && k == 0 && d.g != 1 && d.g != 7 && ramp != 0 && ramp != 9) { float s = noise(vec2(float(p.x) * .007 - time * .035, float(p.y) * .02 + 3.)); if (s > .64 + bayer(px) * .025) st = max(0, st - 1); }
   vec3 c = P(row, st);
   if (ramp == 0 && d.g == 0) c = sky(px, c);
   if (k != 1) walkers(k, p, d, c); if (k == 2) camp(p, px, d, c); if (d.g == 14 && night + dusk > .5) c = vec3(1., .78, .42);
+  if (k >= 4 && night + dusk > .3 && ramp != 0 && p.y >= 0) { float g = texelFetch(snows, ivec3(clamp(src, ivec2(0), ivec2(959, 359)), k), 0).b * (.93 + .07 * sin(time * 2.1 + float(p.x) * .05)); g = floor(g * 7. + bayer(px)) / 7.; c = mix(c, min(vec3(1), c * vec3(2.7, 1.75, 1.05) + vec3(.14, .07, .01)), g * max(night, dusk * .5) * .9); }      // lanterns light what is around them
+  if (k == 5 && ramp == 8 && p.y > 214 && p.x < 640) { ivec3 w = at(5, p); if (w.g == 1) { float s = float(w.b) / 255.; s = floor(s * 6. + bayer(px) * .9) / 6.; vec3 reef = mix(vec3(.33, .77, .74), vec3(.80, .88, .74), s * s); c = mix(c, c * .35 + reef * (.72 + .28 * dot(c, vec3(.33))) * mix(vec3(1), vec3(.10, .20, .34), night) * mix(vec3(1), vec3(1., .74, .66), dusk), s * .74 * (1. - sea * .45)); }
+    float shore = float(at(5, p).b) / 255., tide = .80 + .13 * sin(time * .7 + float(p.y) * .06); if (abs(shore - tide) < .05 + sea * .05 && noise(vec2(float(p.x) * .22 + time * .2, float(p.y) * .4)) > .38) c = mix(c, P(8, 7), .8); }      // clear water over sand, and small waves running up the beach
+  if (k == 5 && night < .5 && storm < .5) for (int i = 0; i < 5; i++) { float f = float(i), a = time * (.22 + .03 * f) + f * 1.9; vec2 b = floor(vec2(560. + 70. * cos(a) * (1. + .2 * f) + 26. * f + wind * 14. * sin(time * .4), 96. + 17. * f + 15. * sin(a * 1.3 + f))), e = vec2(p) - b; float w = abs(e.x), fl = sin(time * (sin(a * 2.) > .2 ? 9. : 1.) + f * 2.); if (w <= 3. && e.y == (fl > 0. ? -floor(w * .67) : floor(w * .34))) c = w > 2. ? P(2, 1) : P(1, 5); }      // gulls round the rigging
   if (k == 5 && sea < .4 && night < .5 && dusk < .95 && rain < .1 && p.y > 214 && ramp == 8) dolphins(vec2(p), c);
   if (bow > .01 && ramp < 5 && k < 5 && p.y < 262) { vec2 e = vec2(px) - vec2(view.x - sunAt.x, view.y - 92.); float w = (length(e) - 178.) / 3.4; if (w >= 0. && w < 6. && e.y < 0.) { int i = int(w); vec3 h = i == 0 ? vec3(.60, .45, .88) : i == 1 ? vec3(.36, .58, .95) : i == 2 ? vec3(.42, .82, .55) : i == 3 ? vec3(.98, .90, .46) : i == 4 ? vec3(.99, .66, .36) : vec3(.93, .38, .38); c = mix(c, h, bow * (ramp == 0 ? .62 : .36) * smoothstep(0., -50., e.y)); } }      // a rainbow, always opposite the sun
   if (night > .02 && k != 2) { vec2 at = k == 0 ? vec2(236., 296.) : k == 1 ? vec2(555., 306. + floor(sin(time * 1.2) * .9 + .5)) : k == 3 ? vec2(711., 247.) : k == 4 ? vec2(643., 321. + floor(1.5 * sin(time * 1.1))) : vec2(604., 279.); lamp(vec2(p), at, k == 0 ? 24. : k == 1 ? 15. : k == 4 ? 24. : 34., ramp == 0, px, c); }
@@ -206,6 +211,13 @@ vec3 paint(int k, ivec2 p, ivec2 px){
       vec2 e = vec2(p) - q; float flap = step(0., sin(time * 11. + h * 60.)); if (e.y == 0. && e.x == 0.) c = P(6, 1); else if ((abs(e.x) == 1. && (e.y == 0. || e.y == -1.) && flap > .5) || (e.x == 0. && e.y == -1. && flap < .5)) c = h > .87 ? P(9, 4) : h > .75 ? P(10, 4) : P(1, 5); } }
   if (k == 5 && sea > .5 && d.g != 13) for (int i = 0; i < 7; i++) { float f = float(i), t = fract(time * .55 + f * .37), x = 330. + f * 84. + 14. * sin(f * 7.); vec2 e = vec2(p) - vec2(x, 346.); float u = length(vec2(e.x * .8, e.y + 16. * sin(t * 3.14))) ; if (e.y < 0. && u < 9. * (1. - t * .5) && hash(vec2(p) + floor(time * 12.)) > .55 + t * .4) c = mix(c, P(8, 7), (sea - .4) * 1.4); }
   if (storm > .5 && ramp == 0) { float n = floor(time / 9.), t = fract(time / 9.) * 9., x = view.x * hash(vec2(n, 4.)); c += vec3(.34, .36, .46) * exp(-t * 2.6) * exp(-abs(float(px.x) - x) / 150.) * step(.35, hash(vec2(n, 8.))); }            // far off lightning, one slow glow at a time
+  if (dust > .01 && k >= 3) {                              // when it blows hard and dry, the desert gets up and comes through the town
+    float amt = dust * (k == 4 ? 1. : k == 5 ? smoothstep(620., 120., float(p.x)) * .8 : smoothstep(236., 262., float(p.y)) * .45 * step(float(ramp), 20.)), y = float(p.y); vec2 q = vec2(px) + orgA;
+    float wall = smoothstep(-.7, .9, sin(time * .33 - q.x * .0085) + .35 * sin(time * .21 + q.x * .003)), roll = fbm3(vec2(q.x * .013 - time * .95, y * .026 + sin(q.x * .01 - time * .5) * .6)), curl = fbm3(vec2(q.x * .034 - time * 2.3, y * .07 + roll * 3.));
+    float low = k == 4 ? smoothstep(96. + 60. * roll, 300., y) : k == 5 ? smoothstep(130., 290., y) : 1., depth = (d.g == 13 ? .5 : ramp == 0 ? .8 : k == 4 ? mix(1., .72, smoothstep(290., 340., y)) : .8) * low, f = amt * depth * smoothstep(.24, .78, roll * .72 + curl * .38) * (.16 + .86 * wall) + amt * depth * .13;
+    float strand = smoothstep(.66, .9, noise(vec2(q.x * .02 - time * 4.2, floor(y * .5) * .9))) * smoothstep(296., 340., y) * amt; f = max(f, strand * .7); f = floor(min(f, .93) * 9. + bayer(px)) / 9.;
+    int tone = clamp(int(1.6 + curl * 5.2 + bayer(px) * .8), 2, 6); c = mix(c, mix(P(21, tone), P(21, 3), .45), min(.78, f)); if (ramp == 0 && k != 3) { c = mix(c, mix(P(21, 4), P(21, 6), .5), amt * mix(.10, .42, smoothstep(40., 240., y))); }
+    if (hash(vec2(floor(q.x - time * 95.), y)) > 1. - .010 * amt * low * curl) c = mix(c, P(21, 5), .8); }
   if (fog > .01) { float f = fog * (.45 + .55 * noise(vec2(float(px.x) * .008 - time * .05, float(px.y) * .03))) * (ramp == 9 || ramp == 0 ? .6 : 1.) * smoothstep(-40., 230., float(p.y)); f = floor(f * 7. + bayer(px)) / 7.; c = mix(c, P(1, 2), min(.86, f)); }
   float fall = k == 2 || k == 3 ? max(flakes, .16 * smoothstep(.55, .75, alp) * (1. - rain)) : flakes;
   for (int l = 0; l < 3; l++) { float z = float(l);
@@ -224,12 +236,12 @@ void main(){                                             // travel is always the
 // second pass, at the full sharpness of the screen: puts the clouds in the sky so they can drift by less than one art pixel at a time
 const SHARP = `#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D art, pal, clouds; uniform float slip, size, cover, fog, height, read, reach, low; uniform vec2 view; uniform vec4 calm; out vec4 o;
+uniform sampler2D art, pal, clouds; uniform float slip, size, cover, fog, height, soft, power[6]; uniform vec4 pads[6]; uniform vec2 view; uniform vec4 calm; out vec4 o;
 void main(){ vec2 q = vec2(gl_FragCoord.x, height - gl_FragCoord.y) / size; vec4 t = texelFetch(art, ivec2(int(q.x), int(view.y) - 1 - int(q.y)), 0); vec3 c = t.rgb;
   if (t.a < .5 && cover > .02) for (int l = 0; l < 2; l++) { vec2 z = q + vec2(-slip * (l == 0 ? .6 : 1.) + float(l) * 431., l == 0 ? 14. : -20.); if (z.y < 0. || z.y > 149.) continue;
     vec4 k = texelFetch(clouds, ivec2(int(mod(z.x, 960.)), int(z.y)), 0); if (k.g > .5 && k.b < cover * (l == 0 ? .7 : 1.02)) c = mix(texelFetch(pal, ivec2(int(k.r * 255. + .5) - 16, 1), 0).rgb, c, max(fog * .4, calm.z * (1. - smoothstep(calm.x, calm.x + calm.w, q.x)) * (1. - smoothstep(calm.y, calm.y + 40., q.y)))); }
-  if (read > .005) { ivec2 z = ivec2(q); int m[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); float by = (float(m[(z.y & 3) * 4 + (z.x & 3)]) + .5) / 16.;           // dusk gathers behind the words while you read
-    float k = read * (1. - low * smoothstep(.42, .74, q.y / view.y)) * (reach > .5 ? .8 : .84 * (1. - smoothstep(.42, .7, q.x / view.x))); c = mix(c, vec3(.043, .078, .15), floor(k * 12. + by) / 12.); }
+  float k = 0.; for (int i = 0; i < 6; i++) { vec4 b = pads[i]; if (b.w <= 0.) continue; vec2 mid = b.xy, half_ = max(vec2(1.), vec2(b.z, abs(b.w)) - 16.); vec2 e = max(abs(q - mid) - half_, 0.); float l = length(e * vec2(.72, 1.)) + 7. * sin(q.x * .043 + mid.x) * sin(q.y * .061 + q.x * .017) + 4. * sin(q.x * .11 - q.y * .07); k = 1. - (1. - k) * (1. - power[i] * (1. - smoothstep(-4., soft, l))); }
+  k = min(k, .78) * mix(.22, 1., smoothstep(.16, .52, dot(c, vec3(.3, .59, .11)))); if (k > .01) { ivec2 z = ivec2(q); int m[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); float by = (float(m[(z.y & 3) * 4 + (z.x & 3)]) + .5) / 16.; c = mix(c, vec3(.043, .078, .15), floor(k * 10. + by) / 10.); }           // a pool of dusk behind the words, and only the words
   o = vec4(c, 1.); }`;
 
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -243,11 +255,11 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false }); if (!gl) return null;
   const get = n => load(`assets/${n}.png`), pair = n => Promise.all([get(n + '-map'), get(n + '-snow')]), dressed = t => Promise.all([pair('valley-' + t), pair(t === 'winter' ? 'willow-bare' : 'willow')]);
   const [[v0, v1], camp, summit, market, harbour, ship, cl, sp] = await Promise.all([dressed(season), pair('camp'), pair('summit'), pair('market'), pair('harbour'), pair('ship'), get('clouds'), get('sprites')]), all = [v0, v1, camp, summit, market, harbour, ship];
-  const build = frag => { const prog = gl.createProgram();
-    for (const [type, src] of [[gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'], [gl.FRAGMENT_SHADER, frag]]) {
-      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(prog, s); }
-    gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog)); const U = {}; return { prog, u: n => U[n] ??= gl.getUniformLocation(prog, n) }; };
-  const main = build(FRAG), sharp = build(SHARP), u = main.u, one = (n, v) => gl.uniform1f(u(n), v); gl.useProgram(main.prog);
+  const later = gl.getExtension('KHR_parallel_shader_compile'), build = frag => { const prog = gl.createProgram(), parts = [];      // built off to one side, so the page stays quick while it happens
+    for (const [type, src] of [[gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'], [gl.FRAGMENT_SHADER, frag]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); parts.push(s); }
+    gl.linkProgram(prog); return async () => { if (later) while (!gl.isContextLost() && !gl.getProgramParameter(prog, later.COMPLETION_STATUS_KHR)) await new Promise(ok => setTimeout(ok, 30));
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(parts.map(s => gl.getShaderInfoLog(s)).join() || gl.getProgramInfoLog(prog)); const U = {}; return { prog, u: n => U[n] ??= gl.getUniformLocation(prog, n) }; }; };
+  const [main, sharp] = await Promise.all([build(FRAG), build(SHARP)].map(f => f())), u = main.u, one = (n, v) => gl.uniform1f(u(n), v); gl.useProgram(main.prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   const tex = (unit, name, kind, up) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(kind, gl.createTexture());
@@ -260,9 +272,9 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   tex(2, 'pal', T2, () => gl.texImage2D(T2, 0, gl.RGBA, 16, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)); gl.activeTexture(gl.TEXTURE2);
 
   // everything below eases towards whatever the page last asked for
-  const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0, farm: 1, bow: 0, wolf: 0, yule: 0, party: 0 }, want = { ...now }, keys = Object.keys(now);
+  const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0, farm: 1, bow: 0, wolf: 0, yule: 0, party: 0, dust: 0 }, want = { ...now }, keys = Object.keys(now);
   let asked = season, cols = null, moon = { on: 0, x: .8, y: .2, turn: 0, sun: [0, 0, 1] }, sunny = { x: .8, y: .5 }, first = true; const bytes = new Uint8Array(16 * ROWS * 4);
-  const st = { A: 0, B: 0, blend: 0, t: 20, vw: 1, vh: 1, css: 1, phone: 0, n: 1, slip: 60, drift: 0, odd: 0, read: 0, low: 1 };
+  const st = { A: 0, B: 0, blend: 0, t: 20, vw: 1, vh: 1, css: 1, phone: 0, n: 1, slip: 60, drift: 0, odd: 0, pads: Array(24).fill(0), power: Array(6).fill(0) };
   function recolour(k) {
     const day = 1 - want.night - want.dusk, a = palette('day', season), b = palette('sunset', season), e = palette('sunrise', season), c = palette('night', season), grey = clamp((want.cover - .6) / .4) * .8; let moved = false; cols ??= new Float32Array(a.length);
     for (let i = 0; i < a.length; i += 3) { const row = i / 48 | 0, v = [0, 1, 2].map(j => a[i + j] * day + (b[i + j] + (e[i + j] - b[i + j]) * want.dawn) * want.dusk + c[i + j] * want.night), l = v[0] * .3 + v[1] * .59 + v[2] * .11, g = grey * (row < 2 ? .85 : .32);
@@ -281,7 +293,7 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   function draw(all) {
     if (all) { gl.useProgram(main.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, stage); gl.viewport(0, 0, st.vw, st.vh); paintArt(); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(sharp.prog); gl.viewport(0, 0, st.vw * st.n, st.vh * st.n); const s = sharp.u;
-    gl.uniform2f(s('view'), st.vw, st.vh); gl.uniform1f(s('slip'), st.slip); gl.uniform1f(s('read'), st.read); gl.uniform1f(s('low'), st.low); gl.uniform1f(s('reach'), st.phone); gl.uniform1f(s('size'), st.n); st.phone ? gl.uniform4f(s('calm'), st.vw * .9, 190 / st.css, .6, 9) : gl.uniform4f(s('calm'), st.vw * .3, 300 / st.css, .8, st.vw * .16); gl.uniform1f(s('height'), st.vh * st.n); gl.uniform1f(s('cover'), now.cover); gl.uniform1f(s('fog'), now.fog); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform2f(s('view'), st.vw, st.vh); gl.uniform1f(s('slip'), st.slip); gl.uniform1f(s('soft'), st.phone ? 40 : 66); gl.uniform4fv(s('pads'), st.pads.map((v, i) => v / (i % 4 < 4 ? st.css : 1))); gl.uniform1fv(s('power'), st.power); gl.uniform1f(s('size'), st.n); st.phone ? gl.uniform4f(s('calm'), st.vw * .9, 190 / st.css, .6, 9) : gl.uniform4f(s('calm'), st.vw * .3, 300 / st.css, .8, st.vw * .16); gl.uniform1f(s('height'), st.vh * st.n); gl.uniform1f(s('cover'), now.cover); gl.uniform1f(s('fog'), now.fog); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function paintArt() {
     const top = 360 - st.vh, glide = st.A !== st.B, way = WAY[st.A] ?? WAY[0], a = glide ? Math.round(org(st.A) + (org(st.B) - org(st.A)) * st.blend) : org(st.A);
@@ -292,7 +304,7 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   }
   const api = { fit, draw, state: st,
     set(w) { if (w.season && w.season !== asked) { const t = asked = w.season; dressed(t).then(two => { if (asked !== t) return; for (const [u, j] of [[0, 0], [1, 1]]) { gl.activeTexture(gl.TEXTURE0 + u); two.forEach((p, i) => gl.texSubImage3D(TA, 0, 0, 0, i, 960, 360, 1, gl.RGBA, gl.UNSIGNED_BYTE, p[j])); } gl.activeTexture(gl.TEXTURE2); season = t; first = true; }).catch(() => { asked = season; }); } if (w.moon) moon = w.moon; if (w.sun) sunny = w.sun; for (const k of keys) if (w[k] !== undefined) want[k] = w[k]; },
-    go(A, B, blend) { st.A = A; st.B = B; st.blend = ease(blend); }, set read(v) { [st.read, st.low] = v; }, get season() { return season; },
+    go(A, B, blend) { st.A = A; st.B = B; st.blend = ease(blend); }, shade(list) { st.pads.fill(0); st.power.fill(0); list.slice(0, 6).forEach(([x, y, w, h, k], i) => { st.pads.splice(i * 4, 4, x, y, w, h); st.power[i] = k; }); }, get season() { return season; },
     unit() { return st.css; }, head(k, who) { const h = who ? season === 'autumn' ? [544, 332] : [418 + st.t * 3 % 260, 332] : HEAD[k]; return { x: (h[0] - org(k)) * st.css, y: (h[1] - 360 + st.vh) * st.css }; },         // where the wizard is on screen
     step(dt, calm) { if (!calm) { st.t += dt; st.slip = (st.slip + dt * (1.6 + now.wind * 3)) % 9600; st.drift += dt * (now.wind + (st.B === 3 ? .5 : 0)); } const k = first || calm ? 1 : 1 - Math.exp(-dt * 2.4); for (const n of keys) now[n] += (want[n] - now[n]) * k; recolour(k); first = false; st.odd ^= 1; draw(!st.phone || st.odd || st.blend > 0 && st.blend < 1); } };
   new ResizeObserver(fit).observe(canvas.parentElement); fit(); return api;

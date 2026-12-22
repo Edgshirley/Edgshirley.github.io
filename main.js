@@ -10,7 +10,8 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, v) =
 const SKY = { clear: fromCode(0), cloud: fromCode(3, 14), wind: fromCode(2, 46), rain: fromCode(63, 22), storm: fromCode(95, 70), snow: fromCode(73, 10), fog: fromCode(45, 3) }, ask = new URLSearchParams(location.search);
 const pick = { time: TIMES.includes(ask.get('time')) ? ask.get('time') : 'live', season: ['spring', 'summer', 'autumn', 'winter'].includes(ask.get('season')) ? ask.get('season') : 'live', sky: SKY[ask.get('sky')] ? ask.get('sky') : 'live' };
 let place = homeCity(), live = FAIR, reached = null, info = {};
-const world = await createWorld($('#world'), pick.season === 'live' ? season(new Date(), place.lat) : pick.season).catch(e => (console.warn(e), null)); if (!world) root.classList.add('flat');
+let world = null; root.classList.add('flat');       // a still picture until the living one is ready
+createWorld($('#world'), pick.season === 'live' ? season(new Date(), place.lat) : pick.season).then(w => { if (!w) return; world = w; apply(); root.classList.remove('flat'); }).catch(e => console.warn(e));
 const clock = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: place.tz }).format(new Date());
 const hour = () => +clock().slice(0, 2);
 let dressed = '', dressTrail = () => {}, wet = false, bowEnds = 0;
@@ -25,8 +26,9 @@ function apply() {
   // little things that only happen when they really would
   const day = today(), out = night < .5 && !sky.storm && sky.rain < .5 && sky.flakes < .3, dark = night > .5, clear = sky.cover < .75 && !sky.storm; if (sky.rain > .05) { wet = true; bowEnds = 0; } else if (wet) { wet = false; bowEnds = Date.now() + 7e4; setTimeout(apply, 7.1e4); }
   const rare = { bow: +(Date.now() < bowEnds && night + dusk < .5), wolf: +(dark && clear && m.on && m.lit > .97), yule: +(dark && !sky.storm && /^12-2[45]$/.test(day)), party: +(dark && !sky.storm && /^(12-31|01-01)$/.test(day)) };
-  world?.set({ farm: +out, ...rare, season: s, night, dusk, dawn, sea: sky.sea, storm: sky.storm, sun: { x: wide ? .5 + .46 * disc.x : disc.x, y: disc.y }, snowy, alp, cover: sky.cover, rain: sky.rain, flakes: sky.flakes, fog: Math.max(sky.fog, dusk * dawn * .13), wind: sky.wind || .12, warm: +(s === 'summer'), aurora: clamp((Math.abs(place.lat) - 56) / 6), moon: { ...m, on: +(m.on && (night > .5 || m.alt > 7)), x: wide ? .56 + .37 * m.x : m.x } });
-  root.dataset.light = night > .5 ? 'night' : 'day'; info = { sky, s, night, dusk, m, out, day, ...rare, tropic: Math.abs(place.lat) < 23.4 }; if (s !== dressed) { dressed = s; dressTrail(); }
+  const dust = sky.rain < .05 && sky.flakes < .05 && !sky.storm ? clamp((sky.sea - .42) / .34) : 0;
+  world?.set({ dust, farm: +out, ...rare, season: s, night, dusk, dawn, sea: sky.sea, storm: sky.storm, sun: { x: wide ? .5 + .46 * disc.x : disc.x, y: disc.y }, snowy, alp, cover: sky.cover, rain: sky.rain, flakes: sky.flakes, fog: Math.max(sky.fog, dusk * dawn * .13), wind: sky.wind || .12, warm: +(s === 'summer'), aurora: clamp((Math.abs(place.lat) - 56) / 6), moon: { ...m, on: +(m.on && (night > .5 || m.alt > 7)), x: wide ? .56 + .37 * m.x : m.x } });
+  root.dataset.light = night > .5 ? 'night' : 'day'; info = { sky, s, night, dusk, m, out, dust, day, ...rare, tropic: Math.abs(place.lat) < 23.4 }; if (s !== dressed) { dressed = s; dressTrail(); }
   $('#status').textContent = innerWidth < 900 ? [place.name, live.name && pick.sky === 'live' ? `${live.temp}°C` : null].filter(Boolean).join(', ') : [place.name, pick.time === 'live' ? clock() : pick.time, pick.sky === 'live' ? (live.name ? `${live.temp}°C, ${live.name}` : null) : pick.sky].filter(Boolean).join(', ');
   for (const f of $$('fieldset')) $$('button', f).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === pick[f.dataset.set]));
 }
@@ -63,7 +65,7 @@ const chat = [
   [() => 'Best tree in the valley, this.', () => 'Edward would rather be under the water than looking at it.', () => lines.here()],
   [() => 'Stew’s nearly done. Have a read while you wait.', () => 'One bot, simmered overnight. Season to taste.', () => 'The poker bot never helps with the washing up.', () => ({ winter: 'Don’t mind the reindeer. They’re after the stew.', spring: 'Snow’s melting. Mud next.', summer: 'Only the tops keep their snow in summer. Listen to those bees.', autumn: 'First snow’s creeping down. Good stew weather.' }[info.s])],
   [() => 'Made it! See the caravan, way down there?', () => 'Cold this side, desert that side. That’s a caravan, heading for the towns.', () => 'Thin air up here. Tight spreads, though.', () => 'My knees are 400 years old, you know.'],
-  [() => 'Saffron, silk, and far too many books.', () => 'Everyone trades here. Finest order book for a thousand miles.', () => 'That road through the gate runs down to the port.', () => 'I came for cinnamon. I’m leaving with a library.'],
+  [() => info.dust > .5 ? 'Sandstorm! Somebody shut the books.' : 'Saffron, silk, and far too many books.', () => 'Everyone trades here. Finest order book for a thousand miles.', () => 'That road through the gate runs down to the port.', () => info.dust > .5 ? 'I’ll be finding sand in this beard for weeks.' : 'I came for cinnamon. I’m leaving with a library.'],
   [() => 'This is my ship. Say hello to Edward before you go!', () => info.sky.sea > .6 ? 'We’ll wait for this to blow over.' : 'Bound for wherever the wind’s going.', () => 'The camel’s staying. He gets seasick.', () => lines.here()],
 ];
 const bubble = $('#bubble'), say = $('.say'); let stop = 0, turn = 0, spoken = '', shown = 0, wait = 1.2, words = '';
@@ -103,13 +105,17 @@ const pages = $$('.place .col').map(c => [c.children[1], c.lastElementChild, c.c
 function reading() {                                       // how much of the view is words right now
   const H = innerHeight, phone = innerWidth < 900; let k = clamp(1 - eased / .25) * (phone ? .6 : .72), low = 1;
   for (const [a, z, open] of pages) { const t = a.getBoundingClientRect().top, b = z.getBoundingClientRect().bottom, n = clamp((H * (phone ? 1.06 : .95) - t) / (H * .3)) * clamp((b - H * .06) / (H * .22)) * (open ? .8 : 1); if (n > k) { k = n; low = open ? 1 : 0; } }
-  return [k, dim = dim + (low - dim) * .12]; }
+  dim += (low - dim) * .12; return k; }
+const span = e => { const g = document.createRange(); g.selectNodeContents(e); return g; }, blocks = [...$$('h1, .plate', first), ...$$('.place .title, .place .card, .place .plate')].map(e => [e.matches('.card') ? e : span(e), first.contains(e), e]);
+function shades() {                                        // where the words are, so dusk can gather behind them and nowhere else
+  const H = innerHeight, v = clamp(1 - eased / .2), out = []; for (const [g, top, e] of blocks) { if (top && v < .02) continue; const b = g.getBoundingClientRect(); if (b.bottom < -60 || b.top > H + 60 || !b.width) continue; let k = top ? v : Math.min(1, Math.max(0, (H * 1.02 - b.top) / (H * .16))); if (e.closest('#hello') && e === bye) k *= clamp((eased - 4.84) / .12); if (k > .01) out.push([b.left + b.width / 2, b.top + b.height / 2, b.width / 2, b.height / 2, .78 * k]); }
+  return out; }
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (ms - last) / 1000); if (dt < 1 / 75 || document.hidden) return; last = ms;
   const goal = journey(); eased = eased === null || calm.matches || Math.abs(goal - eased) > 1.5 ? goal : eased + (goal - eased) * (1 - Math.exp(-dt * 8)); if (Math.abs(goal - eased) < .001) eased = goal;
   const i = Math.min(stops.length - 2, Math.floor(eased)), t = calm.matches ? Math.round(eased - i) : eased - i, A = +stops[i].dataset.scene, B = +stops[i + 1].dataset.scene;
   if (world) { A === B ? world.go(A, A, 0) : world.go(A, B, t); world.step(dt, calm.matches); }
-  if (world) world.read = reading(); const v = clamp(1 - eased / .2); first.style.opacity = v; first.style.visibility = v < .02 ? 'hidden' : 'visible'; first.style.transform = calm.matches ? '' : `translateY(${(1 - v) * -24}px)`;
+  reading(); world?.shade(shades()); const v = clamp(1 - eased / .2); first.style.opacity = v; first.style.visibility = v < .02 ? 'hidden' : 'visible'; first.style.transform = calm.matches ? '' : `translateY(${(1 - v) * -24}px)`;
   bye.style.opacity = clamp((eased - 4.84) / .12); bye.style.pointerEvents = eased > 4.9 ? '' : 'none'; hike(eased); const k = Math.round(eased), scene = k; wizard(dt, scene, A === B || Math.abs(eased - k) < .06);
   for (const a of arts) if (a.on && !(calm.matches && a.done)) { a.t += dt; if (Math.floor(a.t * 12) !== Math.floor((a.t - dt) * 12) || !a.done) { drawArt(a.c, calm.matches ? 6 : a.t); a.done = true; } }
 }

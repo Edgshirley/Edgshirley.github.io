@@ -54,7 +54,7 @@ h1{font-size:96px;line-height:88px}.title{font-size:72px;line-height:72px}
 h3{font:var(--heavy) 30px/36px var(--head);letter-spacing:-.015em}
 .hero{height:230vh}.hold{position:sticky;top:0;height:100vh;height:100svh}
 .words,.col{width:100%;max-width:1200px;margin:0 auto;padding:0 40px}
-.words{padding-top:112px}.plate{max-width:560px}.words .plate{margin-top:24px}.plate,.card{color:#fff;text-shadow:0 1px 2px rgba(6,14,30,.7)}.plate .btn,.card .btn{text-shadow:none}.plate>p:not([class]):not(:first-child){color:var(--pale)}
+.words{padding-top:112px}.plate{max-width:560px}.words .plate{margin-top:24px}.plate,.card{color:#fff;text-shadow:0 1px 2px rgba(6,14,30,.85),0 0 10px rgba(6,14,30,.6),0 0 24px rgba(6,14,30,.45)}.plate .btn,.card .btn{text-shadow:none}.plate>p:not([class]):not(:first-child){color:var(--pale)}
 .place{padding:112px 0 72vh}.place .title{margin-bottom:34vh}.place#about{padding-top:112px}.place#about .title{margin-bottom:24px}
 .col>*+.plate,.col>*+.card{margin-top:64px}.col>.title+*{margin-top:0}
 .card{display:grid;grid-template-columns:176px 1fr;gap:24px;max-width:656px;align-items:start}
