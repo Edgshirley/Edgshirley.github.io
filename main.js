@@ -1,6 +1,7 @@
 import { createWorld, TIMES } from './scene.js';
 import { CITIES, homeCity, sun, sunHeight, moon, season, snowFor, fromCode, FAIR, weather, findCity } from './sky.js';
 import { drawArt } from './art.js';
+import { drawTrail, ground } from './trail.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), root = document.documentElement; root.classList.add('js');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -12,6 +13,7 @@ let place = homeCity(), live = FAIR, reached = null, info = {};
 const world = await createWorld($('#world'), pick.season === 'live' ? season(new Date(), place.lat) : pick.season).catch(e => (console.warn(e), null)); if (!world) root.classList.add('flat');
 const clock = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: place.tz }).format(new Date());
 const hour = () => +clock().slice(0, 2);
+let dressed = '', dressTrail = () => {};
 function apply() {
   const date = new Date(), h = sunHeight(date, place), sky = pick.sky === 'live' ? live : SKY[pick.sky], s = pick.season === 'live' ? season(date, place.lat) : pick.season;
   let night = 1 - ss(-9, -2, h), dusk = Math.min(1 - night, 1 - ss(1, 8, h)); const real = sun(date, place); let dawn = +real.rising, disc = real;
@@ -20,7 +22,7 @@ function apply() {
   const alp = Math.max({ winter: .8, spring: .46, summer: .1, autumn: .27 }[s], sky.flakes ? .72 + .2 * sky.flakes : 0);
   const snowy = clamp(Math.max(pick.season === 'live' ? snowFor(s, place.lat) : snowFor(s, 50), sky.flakes ? .5 + .22 * sky.flakes : 0, sky.depth ? .45 + Math.min(.4, sky.depth) : 0));
   world?.set({ season: s, night, dusk, dawn, sea: sky.sea, storm: sky.storm, sun: { x: wide ? .5 + .46 * disc.x : disc.x, y: disc.y }, snowy, alp, cover: sky.cover, rain: sky.rain, flakes: sky.flakes, fog: Math.max(sky.fog, dusk * dawn * .13), wind: sky.wind || .12, warm: +(s === 'summer'), aurora: clamp((Math.abs(place.lat) - 56) / 6), moon: { ...m, on: +(m.on && (night > .5 || m.alt > 7)), x: wide ? .56 + .37 * m.x : m.x } });
-  root.dataset.light = night > .5 ? 'night' : 'day'; info = { sky, s, night, dusk, m, tropic: Math.abs(place.lat) < 23.4 };
+  root.dataset.light = night > .5 ? 'night' : 'day'; info = { sky, s, night, dusk, m, tropic: Math.abs(place.lat) < 23.4 }; if (s !== dressed) { dressed = s; dressTrail(); }
   $('#status').textContent = innerWidth < 900 ? [place.name, live.name && pick.sky === 'live' ? `${live.temp}°C` : null].filter(Boolean).join(', ') : [place.name, pick.time === 'live' ? clock() : pick.time, pick.sky === 'live' ? (live.name ? `${live.temp}°C, ${live.name}` : null) : pick.sky].filter(Boolean).join(', ');
   for (const f of $$('fieldset')) $$('button', f).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === pick[f.dataset.set]));
 }
@@ -109,8 +111,8 @@ function frame(ms) {
 goTo(place); if (ask.get('city')) findCity(ask.get('city')).then(c => c && goTo({ ...c })).catch(() => {}); setInterval(apply, 20000); setInterval(() => goTo(place), 9e5); requestAnimationFrame(frame);
 
 const links = $$('.trail a');
-const trail = $('.trail'), hat = $('.hiker'), stopsX = () => links.map(l => l.offsetLeft + l.offsetWidth / 2 + 0 - 9); let xs = stopsX(); new ResizeObserver(() => { xs = stopsX(); }).observe(trail);
-function hike(v) { const all = [xs[0] - 30, ...xs], i = Math.min(all.length - 2, Math.floor(v)), t = v - i; hat.style.transform = `translate(${(all[i] + (all[i + 1] - all[i]) * t).toFixed(1)}px, ${calm.matches ? 0 : (-2.5 * Math.abs(Math.sin(t * Math.PI * 6))).toFixed(1)}px)`; root.classList.toggle('at-start', v < .15); }
+const trail = $('.trail'), hat = $('.hiker'), stopsX = () => links.map(l => l.offsetLeft + l.offsetWidth / 2 + 0 - 9); let xs = stopsX(); const land = $('.land'), relief = () => { xs = stopsX(); drawTrail(land, xs.map(x => x + 9), info.s); }; new ResizeObserver(relief).observe(trail); document.fonts?.ready.then(relief); dressTrail = relief; relief();
+function hike(v) { const all = [Math.max(3, xs[0] - 36), ...xs], i = Math.min(all.length - 2, Math.floor(v)), t = v - i; const x = all[i] + (all[i + 1] - all[i]) * t, hop = calm.matches || t === 0 ? 0 : 2 * Math.abs(Math.sin(t * Math.PI * 7)); hat.style.transform = `translate(${x.toFixed(1)}px, ${(-ground(x + 9) - hop).toFixed(1)}px)`; root.classList.toggle('at-start', v < .15); }
 setInterval(() => { const mid = innerHeight * .5; let id = ''; for (const s of stops) if (s.getBoundingClientRect().top < mid) id = s.id; links.forEach(l => l.hash === '#' + id ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')); }, 250);
 const rise = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rise.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }); $$('.reveal').forEach(e => rise.observe(e));
 
