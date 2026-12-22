@@ -44,6 +44,6 @@ export async function weather(place) {        // rounded to about 10km before it
 export async function findCity(text) {
   const t = text.trim().toLowerCase(), known = CITIES.find(c => c.name.toLowerCase() === t);
   if (known) return known;
-  const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=' + encodeURIComponent(text.trim()), { signal: AbortSignal.timeout(6000) }); if (!r.ok) throw Error(r.status);
-  const g = (await r.json()).results?.[0]; return g ? { name: g.name, lat: g.latitude, lon: g.longitude, tz: g.timezone } : null;
+  const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&name=' + encodeURIComponent(text.trim()), { signal: AbortSignal.timeout(6000) }); if (!r.ok) throw Error(r.status);
+  const all = (await r.json()).results ?? [], mine = Intl.DateTimeFormat().resolvedOptions().timeZone, g = all.find(c => c.timezone === mine && !(all[0]?.population > 2e5)) ?? all[0]; return g ? { name: g.name, lat: g.latitude, lon: g.longitude, tz: g.timezone } : null;
 }

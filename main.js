@@ -9,7 +9,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, v) =
 const SKY = { clear: fromCode(0), cloud: fromCode(3, 14), wind: fromCode(2, 46), rain: fromCode(63, 22), storm: fromCode(95, 70), snow: fromCode(73, 10), fog: fromCode(45, 3) }, ask = new URLSearchParams(location.search);
 const pick = { time: TIMES.includes(ask.get('time')) ? ask.get('time') : 'live', season: ['spring', 'summer', 'autumn', 'winter'].includes(ask.get('season')) ? ask.get('season') : 'live', sky: SKY[ask.get('sky')] ? ask.get('sky') : 'live' };
 let place = homeCity(), live = FAIR, reached = null, info = {};
-const world = await createWorld($('#world'), pick.season === 'live' ? season(new Date(), place.lat) : pick.season).catch(e => (console.warn(e), null));
+const world = await createWorld($('#world'), pick.season === 'live' ? season(new Date(), place.lat) : pick.season).catch(e => (console.warn(e), null)); if (!world) root.classList.add('flat');
 const clock = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: place.tz }).format(new Date());
 const hour = () => +clock().slice(0, 2);
 function apply() {
