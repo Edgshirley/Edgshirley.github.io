@@ -236,10 +236,14 @@ void main(){                                             // travel is always the
 // second pass, at the full sharpness of the screen: puts the clouds in the sky so they can drift by less than one art pixel at a time
 const SHARP = `#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D art, pal, clouds; uniform float slip, size, cover, fog, height; uniform vec2 view; uniform vec4 calm; out vec4 o;
+uniform sampler2D art, pal, clouds; uniform float slip, size, cover, fog, height, night; uniform vec3 moon; uniform vec2 view; uniform vec4 calm; out vec4 o;
 void main(){ vec2 q = vec2(gl_FragCoord.x, height - gl_FragCoord.y) / size; vec4 t = texelFetch(art, ivec2(int(q.x), int(view.y) - 1 - int(q.y)), 0); vec3 c = t.rgb;
   if (t.a < .5 && cover > .02) for (int l = 0; l < 2; l++) { vec2 z = q + vec2(-slip * (l == 0 ? .6 : 1.) + float(l) * 431., l == 0 ? 14. : -20.); if (z.y < 0. || z.y > 149.) continue;
-    vec4 k = texelFetch(clouds, ivec2(int(mod(z.x, 960.)), int(z.y)), 0); if (k.g > .5 && k.b < cover * (l == 0 ? .7 : 1.02)) c = mix(texelFetch(pal, ivec2(int(k.r * 255. + .5) - 16, 1), 0).rgb, c, max(fog * .4, calm.z * (1. - smoothstep(calm.x, calm.x + calm.w, q.x)) * (1. - smoothstep(calm.y, calm.y + 40., q.y)))); }
+    ivec2 g = ivec2(int(mod(z.x, 960.)), int(z.y)); vec4 k = texelFetch(clouds, g, 0); if (k.g < .5 || k.b >= cover * (l == 0 ? .7 : 1.02)) continue;
+    float here = floor(k.r * 255. + .5) - 16., sum = 0., n = 0., edge = 0.; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec4 e = texelFetch(clouds, ivec2((g.x + x * 2 + 960) % 960, clamp(g.y + y * 2, 0, 149)), 0); if (e.g > .5) { sum += floor(e.r * 255. + .5) - 16.; n += 1.; } else if (y < 0) edge += .1; }
+    float st = mix(here, sum / n, .3 + .6 * night); vec3 lo = texelFetch(pal, ivec2(int(floor(st)), 1), 0).rgb, hi = texelFetch(pal, ivec2(min(5, int(floor(st)) + 1), 1), 0).rgb, puff = mix(lo, hi, night > .5 ? floor(fract(st) * 4. + .5) / 4. : step(.5, fract(st)));      // softer than the drawing by day, and much softer by night
+    float shine = moon.z * exp(-length(q - moon.xy) / 95.); vec3 dim = mix(mix(c, vec3(.075, .10, .19), .72), puff, .20) + vec3(.34, .40, .54) * shine * (.16 + min(1., edge) * .75); puff = mix(puff, dim, night);
+    c = mix(puff, c, max(fog * .4, calm.z * (1. - smoothstep(calm.x, calm.x + calm.w, q.x)) * (1. - smoothstep(calm.y, calm.y + 40., q.y)))); }
   o = vec4(c, 1.); }`;
 
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -291,7 +295,7 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   function draw(all) {
     if (all) { gl.useProgram(main.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, stage); gl.viewport(0, 0, st.vw, st.vh); paintArt(); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(sharp.prog); gl.viewport(0, 0, st.vw * st.n, st.vh * st.n); const s = sharp.u;
-    gl.uniform2f(s('view'), st.vw, st.vh); gl.uniform1f(s('slip'), st.slip); gl.uniform1f(s('size'), st.n); st.phone ? gl.uniform4f(s('calm'), st.vw * .9, 190 / st.css, .6, 9) : gl.uniform4f(s('calm'), st.vw * .3, 300 / st.css, .8, st.vw * .16); gl.uniform1f(s('height'), st.vh * st.n); gl.uniform1f(s('cover'), now.cover); gl.uniform1f(s('fog'), now.fog); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform2f(s('view'), st.vw, st.vh); gl.uniform1f(s('slip'), st.slip); gl.uniform1f(s('size'), st.n); st.phone ? gl.uniform4f(s('calm'), st.vw * .9, 190 / st.css, .6, 9) : gl.uniform4f(s('calm'), st.vw * .28, 300 / st.css, 1, st.vw * .2); gl.uniform1f(s('night'), now.night); gl.uniform3f(s('moon'), Math.floor(st.vw * moon.x), Math.floor((st.vh - 150) * moon.y), moon.on * (moon.lit ?? .5)); gl.uniform1f(s('height'), st.vh * st.n); gl.uniform1f(s('cover'), now.cover); gl.uniform1f(s('fog'), now.fog); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function paintArt() {
     const top = 360 - st.vh, glide = st.A !== st.B, way = WAY[st.A] ?? WAY[0], a = glide ? Math.round(org(st.A) + (org(st.B) - org(st.A)) * st.blend) : org(st.A);
