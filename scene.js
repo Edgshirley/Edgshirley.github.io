@@ -1,538 +1,274 @@
-// 8-bit background: space at the top of the page, fading into ocean, with a coral reef at the bottom.
-// Rendered at 1/P resolution into an ImageData buffer and scaled up with pixelated rendering.
-(() => {
-  const P = 3;              // CSS pixels per art pixel
-  const WATERLINE = 0.58;   // fraction of page height where space turns into ocean
-  const REEF_H = 72;        // reef height in art pixels
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+// The living world. Four hand built pixel maps (valley, willow, camp, summit) store WHAT each pixel is, not its colour:
+// red = colour ramp and step, green = material, blue = how far it can sway (or which tree it is).
+// A second map holds how much snow each pixel needs before it turns white. The shader moves, snows on and colours it all.
+const DAY = [
+"1b4d89 215d9d 2b6dae 4289c3 6baad6 98cbe3 c4e3ec e3f0ec",
+"8fa9c6 adc3d8 cbdae6 e4ecee f6f7f0 ffffff",
+"2c4560 3a5876 4c6d8b 6283a0 7c9ab3 98b2c6 b7cbd8",
+"7b9dbb 9cb9cf bcd1df d9e6ec f0f5f4 ffffff",
+"1d3b4c 284c5e 366072 4a7688 638d9d 80a5b2 9fbdc6 bfd3d7",
+"0d2226 14332f 1c4738 2a5e3f 417a43 6a9a45 9aba50 cbd766",
+"1a1416 2e1f1c 4a2f26 6e4631 966544 bf8d5e e0bb86",
+"142c26 1f4433 2f5f3c 4a7d42 6f9b48 9bb652 c6cd66 e6e08a",
+"1c4460 285a78 387391 518fab 72abc2 9ac6d4 c3dfe4 f4faf5",
+"1a1a24 4a1f2a 8c2f2f c8503a ee8a55 f7c98f fff0cf 553628 94623c d49c5c",
+"8a5a74 d8c0c8 f4e6e2 ffffff fff2b0 f2c23e",
+"2c2444 46305c 68447a 8f5f98 b985b4 dcb0cc",
+"5a2c24 8a4428 b8642e d98a3e efb45c",
+"4a4450 7d7078 b0a298 dccfb6 f6ecd2",
+"5a4420 7d5c22 a67a28 cb9a34 e4b848 f3d26a fbe79a",
+"4a2c2c 6e4236 93603f b5824f d0a26c e4c190 f2dcb6"
+];
+const SPECIAL = {
+  sunset: { 0: '2f3a6e 494a80 6d5a8e 97688f c47c86 e69a7c f6c084 fde3ae', 1: '8a7299 b08a9f d6a69f f2c5a2 ffe0b4 fff2d2', 2: '3a3560 504672 6c5a84 8f7296 b58e9f d6ac9f f0cda8', 3: '8f7fa6 b99bb0 dfb7b0 f6d3b4 ffe7c4 fff5dc', 4: '2b3050 3d4160 54536f 6f677e 8e7d8a ae9592 cdb09a e8ccaa', 8: '26305c 3a3f70 585487 7f6a95 ad8297 d7a08f f3c58f fff0c4' },
+  sunrise: { 0: '34508a 4f68a2 7584b4 a09fc2 cfb2be f0c8b2 fcdfb4 fff2d2', 1: '8a92b6 b0b2c8 dac2ca f6d8ca ffeadc fff8ee', 2: '3c4a70 566388 737c9e 959ab2 bcb3c0 e0c6c2 f8dccb', 3: '8c9cc0 b4b8d2 dccfd8 f6e2dc ffeee4 fffaf2', 4: '2f4258 45586c 5d6e7f 788693 97a0a5 b6b4b0 d2c6ba e9d8c8', 8: '2c426e 40588a 5c73a0 8089b0 aca0b8 d9b6b8 f6d0b8 fff0d8' },
+  night: { 0: '050818 090e2a 101640 1a2258 2a3474 46509a 6e70b8 a39cd0', 1: '16244a 22365f 344d78 4c6b94 6d8db0 9ab4cc', 2: '0d1730 142142 1d2e55 294069 395580 4f6f99 6d8db2', 3: '2c4268 3f5a84 587aa3 789bbf 9fbed6 c8dcea', 4: '08131f 0c1c2b 12283b 1a364c 24465f 315973 426f88 57879d', 8: '060e22 0a1834 102549 1a3762 284f7e 42719c 74a0c0 d2e4ee' },
+};
 
-  const canvas = document.getElementById('scene');
-  const ctx = canvas.getContext('2d');
+// extra colour rows: 16 to 19 four kinds of broadleaf tree, 20 willow, 21 desert sand
+const SAND = 'a26a2c c08436 d89e48 e9b85e f4cf7c fbe2a0 fdeec0', BROAD = { summer: Array(4).fill(DAY[5]),
+  spring: ['123a24 1c5030 2f7038 4f9440 7cb84a a6d25c c8e478 e6f4a0', '143a20 23562c 3f7a34 66a03e 92c04c b8d85e d6ea84 eef6ae', '143a2a 1f5236 32743c 58983f 86ba4c aed45c cce680 e8f4a6', '5a2f4a 7e4562 a5627e c9839a e3a5b4 f2c4cc fbdfe0 fff2ef'],
+  autumn: ['3a1612 5a2016 80301a a8461f cb6428 e58a36 f4b04e fcd67e', '3a2410 5a3814 80521a a87420 cb9428 e4b43a f3cf5a fbe68c', '2e2a14 484018 685a20 8c7a2a ae9a34 ccb84a e0d06a f0e698', '3a1016 56181c 7a2422 9c3426 bf4a2c dc6a38 ee8f52 f9bd80'],
+  winter: ['1f1c1c 302a28 443a35 5a4d44 736355 8d7b69 a69684 c2b5a4', '1e1c1e 2f2b2c 443d3b 5b524d 736860 8d8176 a69b8f c2b8ac', '241c1a 372a25 4d3b33 664f43 7f6655 987f6c b19a87 cab7a5', '1b1f22 2a3033 3e4545 555c58 6e746c 888c82 a3a59a bfc0b4'] };
+const SEASON = { summer: {}, spring: { 7: '16361f 21502a 34702f 50903a 78b048 a2cc58 c6e070 e6f2a0', 14: '3a5a22 4e7a2a 6a9834 8cb43e aecb50 cade6c e4ee98', 20: '1e4426 2f6230 4a803a 6e9e44 96ba50 bcd264 d8e484 eef4b0', 10: 'c0607e e890a4 f8c4cc ffffff fff2b0 f2c23e' },
+  autumn: { 7: '1c2a1c 2e3f24 465429 646c30 85843a a79c48 c4b45c ddd084', 14: '4e3a20 6c5228 8c6c32 ab863e c6a150 dabb6c ead494', 20: '2c2c14 46421a 665c20 8c7a28 b29a34 d2b848 e8d06a f6e79c', 4: '3a4040 545148 706250 8e7558 ac8e68 c2a884 d2c0a4 e0d8c8' },
+  winter: { 7: '1a2c28 26402f 37563a 4d6b45 67835a 859a6c a4b283 c4caa2', 14: '34382a 474a32 5c5a3c 726c4a 8b815c a69a76 c2b698', 20: '30291f 463a28 5f4e33 7a6641 967f52 b29a69 cbb486 e0cda4', 4: '1f3338 2c4348 3c5356 4f6466 667a7a 80918f a0adaa c2cbc8', 10: '7a6470 a8929c c8b8b8 d8d0cc cfc4a4 b0a070' } };
 
-  let W, H, docH, WL, reefTop, img, buf;
-  let stars, milky, galaxy, spaceText, spaceBits, oceanText, oceanBits, bubbles, reef, kelp;
-  let time = 0;
+const ROWS = 22, PALS = {};
+const TINT = {
+  day: c => c,
+  sunset: ([r, g, b]) => [r * 1.08 + 12, g * .84 + 2, b * .76 + 14],
+  sunrise: ([r, g, b]) => [r * .98 + 14, g * .9 + 8, b * .86 + 20],
+  night: ([r, g, b]) => { const l = r * .3 + g * .59 + b * .11; return [(r * .6 + l * .4) * .26 + 3, (g * .6 + l * .4) * .4 + 6, (b * .5 + l * .5) * .6 + 16]; },
+};
+export const TIMES = ['sunrise', 'day', 'sunset', 'night'];
+function palette(time, season) {
+  return PALS[time + season] ??= (() => { const out = new Float32Array(16 * ROWS * 3), ramps = [...DAY, ...BROAD[season], DAY[5], SAND];
+    for (let r = 0; r < ROWS; r++) { const own = SPECIAL[time]?.[r], cs = (own ?? SEASON[season][r] ?? ramps[r]).split(' ').map(hex).map(own ? c => c : TINT[time]);
+      for (let i = 0; i < 16; i++) out.set(cs[Math.min(i, cs.length - 1)], (r * 16 + i) * 3); }
+    return out; })();
+}
 
-  // ---------- helpers ----------
-  function mulberry32(seed) {
-    return () => {
-      seed = (seed + 0x6D2B79F5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+const FRAG = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DArray;
+uniform sampler2DArray maps, snows; uniform sampler2D pal, sprites; uniform vec2 view, orgA, orgB, birds[7], moon, sunAt, H, C;
+uniform float time, blend, night, dusk, snowy, alp, cover, rain, flakes, fog, wind, drift, moonTurn, moonOn, warm, work, K, aurora, sea, storm; uniform int A, B; uniform vec3 sunDir; out vec4 o;
+float hash(vec2 v){ return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 v){ vec2 i = floor(v), f = fract(v); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+float bayer(ivec2 c){ int m[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); return (float(m[(c.y & 3) * 4 + (c.x & 3)]) + .5) / 16.; }
+bool open;                                         // true where the pixel is bare sky, so the smooth clouds can go there
+vec3 P(int row, int i){ return texelFetch(pal, ivec2(i, row), 0).rgb; }
+ivec3 at(int k, ivec2 p){ return ivec3(texelFetch(maps, ivec3(clamp(p, ivec2(0), ivec2(959, 359)), k), 0).rgb * 255. + .5); }
+float gust(vec2 p){ return (1. + sea * .9) * (sin(time * 1.1 - p.x * .024) * .62 + sin(time * 2.3 - p.x * .061 + p.y * .03) * .38) * (.8 + abs(wind)) + wind * .4; }
+int sway(int k, ivec2 q, ivec3 d){                // how many whole pixels this pixel is pushed sideways right now
+  float a = d.g == 2 ? (k == 1 ? 3. : 1.3) : d.g == 3 ? 1.5 : d.g == 4 ? (k == 0 ? 1. : k == 5 ? .9 : k >= 2 ? 1.9 : 1.6) : 0.;
+  return clamp(int(floor(a * float(d.b) / 255. * gust(vec2(q)) + .5)), -3, 3); }
+// open water in real perspective: swell rolls in from the horizon, and the harder it blows the higher, shorter and whiter it gets
+float swell(vec2 w, out float slope){ float a = w.y * .21 + w.x * .05 + time * 1.15, b = w.y * .37 - w.x * .11 + time * 1.7, c = w.y * .83 + w.x * .21 + time * 2.6; slope = cos(a) * .55 + cos(b) * .35 + cos(c) * .3; return sin(a) * .55 + sin(b) * .32 + sin(c) * .16; }
+float lift(float x){ float s; return swell(vec2(x * .06, 45.), s) * (.7 + sea * 5.); }                 // how high the water stands along the hull right now
+ivec3 ocean(ivec2 p, ivec3 own){
+  float z = 5040. / max(1., float(p.y) - 214.), s; vec2 w = vec2((float(p.x) - 480.) * z / 560., z); float near = clamp(26. / (z * .35), 0., 1.), h = swell(w, s), chop = noise(vec2(w.x * 1.1 + time * .5, w.y * 1.6 + time * 1.1)) - .5;
+  int st = own.r / 16 == 8 ? own.r - 128 : 2; float amp = (.35 + sea * 2.1) * near; st = clamp(int(floor(float(st) - sea * .8 + (s * .9 + chop * 1.5) * amp + .5)), 0, 5);
+  float calmGlint = noise(vec2(float(p.x) * .045 + float(p.y) * 7.7 + time * .35, float(p.y) * .8)); if (calmGlint > .88 + sea * .1) st = 6;
+  float crest = h + chop * 1.3 - (1.62 - sea * 1.05) - (1. - near) * .1; if (sea > .16 && crest > 0.) st = crest > .16 ? 7 : 6;                 // whitecaps
+  if (sea > .45 && noise(vec2(w.x * .5 - w.y * .2, w.y * 2.2 + time * 1.4)) > .84 - sea * .06) st = max(st, 5);                                  // streaks of blown foam
+  return ivec3(128 + st, 1, 0); }
+bool shipAt(ivec2 p, out ivec3 d){                 // the dhow lives on its own sheet, so she can lift, pitch and tug at her lines
+  float a = (sin(time * .83) * .6 + sin(time * 1.31 + 1.) * .4) * (.003 + sea * .02), up = lift(664.) * .55; vec2 q = vec2(p) - vec2(664., 322. - up); q = vec2(q.x * cos(a) + q.y * sin(a), -q.x * sin(a) + q.y * cos(a)); ivec2 b = ivec2(floor(q + vec2(690., 322.) + .5));
+  if (b.x < 0 || b.y < 0 || b.x > 959 || b.y > 359) return false;
+  for (int j = -2; j <= 2; j++) { ivec3 e = at(6, b + ivec2(j, 0)); if (e.g == 4 && sway(5, b, e) == -j) { d = e; return true; } }
+  d = at(6, b); return d.r > 0 && d.g != 4; }
+ivec3 scene(int k, ivec2 p, out ivec2 src){
+  src = p; if (p.y < 0) return ivec3(0);
+  ivec3 own = at(k, p), hit = own; bool found = false;
+  for (int j = -3; j <= 3; j++) { ivec2 q = p + ivec2(j, 0); ivec3 d = at(k, q);
+    if (d.g >= 2 && d.g <= 4 && sway(k, q, d) == -j) { hit = d; src = q; found = true; } }
+  if (found) return hit;
+  if (k == 5 && own.g != 13 && p.x > 450 && p.x < 880) { ivec3 d; float line = 324. - lift(float(p.x)); bool wet = float(p.y) > line && own.g == 1;
+    if (!wet && shipAt(p, d)) return d;
+    if (wet) { float gap = float(p.y) - line; int m = int(2. * line - float(p.y)); m += int(sin(float(p.y) * 1.3 + time * 2.) * (1. + sea)); ivec3 o = ocean(p, own); if (shipAt(ivec2(p.x, int(line) - 1), d) && d.r > 0) { if (gap < 1. + sea * 2.4 && noise(vec2(float(p.x) * .16 + time * .8, time * .6)) > .56 - sea * .5) return ivec3(128 + (sea > .4 ? 7 : 6), 1, 0); }
+      if (sea < .7 && shipAt(ivec2(p.x + int(sin(float(p.y) * .9 + time * 1.6) * 2.), m), d) && noise(vec2(float(p.x) * .06 + float(p.y) * 3., float(p.y) * .7 + time)) < .62 - sea * .4) { int rr = d.r / 16; return ivec3(rr == 13 ? 128 + 5 : rr == 6 ? 128 + 1 : 128 + 2, 1, 0); } return o; } }
+  if (k == 1) { int bob = int(floor(sin(time * 1.2) * .9 + .5)); ivec3 up = at(k, p - ivec2(0, bob));
+    if (up.g == 7) return up; if (own.g == 7) return at(k, p + ivec2(0, 24)); }
+  if (own.g == 1) { float d = max(0., float(p.y - (k == 1 ? 236 : k == 0 ? 304 : k == 3 ? 196 : k == 4 ? 230 : 214)) / 100.), wild = 1. + sea * 1.5;
+    if (k < 5) { int s = int(floor((sin(float(p.y) * .83 + time * 1.5 * wild) * (.5 + d * 2.) + sin(float(p.y) * .31 - time * .9 * wild) * d * 1.6) * wild + .5));
+      ivec3 w = at(k, p + ivec2(s, 0)); if (w.g == 1) own = w;
+      if (k != 3 && noise(vec2(float(p.x) * .045 + float(p.y) * 7.7 + time * .35 * wild, float(p.y) * .8)) > .88 - sea * .14) own.r = 8 * 16 + 6;
+      if (k == 3 && sea > .35 && noise(vec2(float(p.x) * .3 + time * .4, float(p.y) * 1.9)) > 1.02 - sea * .24) own.r = 8 * 16 + 7;
+    } else own = ocean(p, own);
+    if (rain > 0. && hash(vec2(p) + floor(time * 9.)) > 1. - rain * .025) own.r = 8 * 16 + 7; }
+  return own; }
+float seg(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)); }
+void camp(ivec2 p, ivec2 px, ivec3 d, inout vec3 c){
+  vec2 q = vec2(p) - vec2(664., 318.); float t = floor(time * 10.) / 10., flick = .86 + .14 * noise(vec2(t * 3., 1.));
+  float reach = length(q * vec2(1., 1.5)) / (96. * flick), dark = max(night, dusk * .7);
+  if (d.r / 16 != 0 && reach < 1. && dark > .02) { float k = floor((1. - reach) * 6. + bayer(px)) / 6.; c = mix(c, min(vec3(1), c * vec3(2.6, 1.12, .62) + vec3(.2, .07, .01)), k * dark * .8); }
+  if (night > .3 && d.r / 16 == 9 && p.x > 716 && p.x < 790 && p.y > 266) c = mix(c, vec3(1., .72, .36), .75 * night);
+  float side = 643., tip = 659. + floor(sin(time * 2.2) * 5. + .5); if (seg(vec2(p), vec2(side, 306.), vec2(tip, 283.)) < .8 && p.y < 307) c = P(6, 4);
+  if (p.y == 286 && abs(q.x) < 11. && hash(vec2(p.x, floor(time * 4.))) > .8) c = vec3(1., .88, .6);
+  float h = (2. - q.y) / 21., w = abs(q.x + sin(q.y * .5 + time * 6.) * h * 1.6) / 11.;     // flames licking the pot
+  float f = 1.16 - w - h * .9 + (noise(vec2(q.x * .33, q.y * .22 + time * 7.)) - .5) * 1.1;
+  if (q.y < 2. && h < 1. && f > .34) c = f > .95 ? vec3(1., .95, .68) : f > .72 ? vec3(1., .78, .32) : f > .5 ? vec3(.96, .52, .2) : vec3(.82, .27, .16);
+  vec2 e = vec2(p) - vec2(664., 284.); float up = -e.y;                                  // steam, drifting with the wind
+  if (up > 0. && up < 92.) { float k = up / 92., mid = sin(up * .07 - time * 1.1) * 7. * k + wind * up * .5 + up * .1, wid = 6. + k * 17.;
+    float s = noise(vec2((e.x - mid) * .1, up * .07 - time * 1.05)) * (1. - k) * (1. - abs(e.x - mid) / wid) * 1.7; if (abs(e.x - mid) < wid && s > .3 + bayer(px) * .34) c = mix(c, P(1, 5), .72); }
+  for (int i = 0; i < 3; i++) { vec2 z = vec2(p) - (i == 0 ? vec2(524., 210.) : i == 1 ? vec2(474., 223.) : vec2(573., 221.)); float u = -z.y / 22.; if (u > 0. && u < 1. && abs(z.x - sin(z.y * .25 + time + float(i)) * 1.5 * u - wind * 7. * u) < .7 + u * 1.6 && hash(vec2(z.x, floor(z.y + time * 5.))) > .25 + u * .6) c = mix(c, P(1, 4), .75); }
+  for (int i = 0; i < 6; i++) { float a = fract(time * .32 + float(i) * .173), x = sin(float(i) * 9. + time * 1.4) * 8. + wind * a * 40.; if (length(q - vec2(floor(x), floor(-14. - a * 66.))) < .8 && a < .8) c = vec3(1., .66, .25); } }
+void walkers(int k, ivec2 p, ivec3 d, inout vec3 c){
+  int f; if (k == 5) return;
+  if (k == 4) { if (d.g == 13 || d.g == 14 || p.y < 280 || p.y > 330) return; f = int(mod(time * 3.2, 2.));                    // two streams of people and camels through the market
+    for (int l = 0; l < 2; l++) { int x = l == 0 ? p.x - int(mod(time * 7. + 560., 1420.)) + 400 : 380 - (p.x - 980 + int(mod(time * 5.5 + 500., 1420.))), y = p.y - (l == 0 ? 279 : 283); if (x < 0 || x > 370 || y < 0 || y > 46) continue;
+      vec4 s = texelFetch(sprites, ivec2(x, 160 + y + f * 48), 0); if (s.g > .5) { int v = int(s.r * 255. + .5); c = P(v / 16, v % 16); } } return; }
+  if (k == 0) { if (work < .5) return; bool mow = work < 1.5; f = int(mod(time * (mow ? 2.4 : 1.8), 4.));                 // the farmer: mowing in autumn, sowing in spring
+    ivec2 q = p - ivec2(mow ? 528 : 400 + int(mod(time * 3., 260.)), 326); if (q.x < 0 || q.x >= (mow ? 48 : 40) || q.y < 0 || q.y > 33) return;
+    vec4 s = texelFetch(sprites, ivec2(q.x + (mow ? 8 + f * 48 - 2 : 208 + f * 40), q.y + 96), 0); if (s.g > .5) { int v = int(s.r * 255. + .5); c = P(v / 16, v % 16); } return; }
+  if (d.g == 13 || d.g == 14) return;
+  if (k == 3) { if (d.r / 16 != 14) return; f = int(mod(time * 2.5, 2.));                     // the caravan, at its true distance
+    ivec2 q = ivec2(690 - int(mod(time * 1.6 + 60., 330.)), 278 + int(floor(sin(time * .02) * 2.))); q = ivec2(p.x - q.x, p.y - q.y); if (q.x < 0 || q.x > 110 || q.y < 0 || q.y > 11) return;
+    vec4 s = texelFetch(sprites, ivec2(110 - q.x, q.y + f * 16), 0); if (s.g > .5) { int v = int(s.r * 255. + .5); c = P(v / 16, v % 16); }
+    else if (q.y == 9 && texelFetch(sprites, ivec2(112 - q.x, 8 + f * 16), 0).g > .5) c = P(21, 1); return; }
+  bool herd = alp > .35; int crest = 200 + int(texelFetch(sprites, ivec2(clamp(p.x, 0, 959), 95), 0).r * 255. + .5);
+  float speed = herd ? 7. : 3.; int x0 = int(mod(time * speed + (herd ? 130. : 330.), 1160.)) - 160, qx = 150 - (p.x - x0); f = int(mod(time * (herd ? 4. : 2.), 2.));
+  if (qx < 0 || qx > 150) return; int qy = p.y - (crest - 11); if (qy < 0 || qy > 13 || p.y > crest + 1) return;
+  vec4 s = texelFetch(sprites, ivec2(qx, qy + (herd ? 32 : 64) + f * 16), 0); if (s.g > .5) { int v = int(s.r * 255. + .5); c = P(v / 16, v % 16); } }
+float fbm3(vec2 v){ return noise(v) * .55 + noise(v * 2.1 + 7.) * .3 + noise(v * 4.3 + 3.) * .15; }
+vec3 sky(ivec2 px, vec3 c){
+  vec2 q = vec2(px); float veil = smoothstep(.55, 1., cover);
+  float dark = smoothstep(.35, 1., night) * (1. - veil), full = moonOn * smoothstep(-.6, 1., sunDir.z);
+  if (dark > .01) { float up = smoothstep(view.y - 95., view.y - 260., q.y), by = bayer(px) - .5;
+    // the milky way: a tilted band, brighter towards its heart, split by lanes of dust. A bright moon washes it out, as it really does
+    vec2 e = q - vec2(view.x * .6, view.y * .27), r = vec2(e.x * .83 - e.y * .56, e.x * .56 + e.y * .83); float bend = r.y + sin(r.x * .006) * 16., u = bend / 58.;
+    float cloud = fbm3(r * vec2(.013, .022) + 5.), heart = exp(-pow((r.x - 40.) / 120., 2.)), band = exp(-u * u) * (.42 + .75 * cloud) + heart * exp(-u * u * 2.2) * .5;
+    float dust = smoothstep(.47, .66, fbm3(vec2(r.x * .016 + 9., bend * .05))) * exp(-pow(u - .12, 2.) * 4.5), glow = max(0., band * (1. - .82 * dust) - .1) * up * (1. - .5 * full);
+    float lv = floor(glow * 9. + by * 1.1) / 9.; vec3 tone = mix(mix(vec3(.30, .30, .72), vec3(.62, .40, .78), smoothstep(.1, .5, glow)), vec3(1., .82, .74), smoothstep(.45, 1., glow)); if (lv > 0.) c += tone * lv * .64 * dark;
+    float neb = fbm3(q * .011 + 31.); c += vec3(.05, .16, .24) * max(0., floor(smoothstep(.5, .75, neb) * 4. + by)) / 4. * .5 * dark * up;           // faint teal between the stars
+    if (aurora > .01) { float x = q.x * .011, foot = view.y * .46 + sin(x * 1.7 + time * .13) * 20. + sin(x * 4.1 - time * .21) * 8., h = (foot - q.y) / (view.y * .34);                       // northern and southern lights, for those far enough from the equator
+      if (h > 0. && h < 1.) { float ray = .45 + .55 * noise(vec2(q.x * .11 + sin(time * .3) * 3., time * .25)), a = smoothstep(0., .06, h) * pow(1. - h, 1.7) * ray * (.55 + .45 * noise(vec2(x * 1.3, time * .1))); c += mix(vec3(.16, .86, .52), vec3(.52, .28, .80), smoothstep(.12, .7, h)) * max(0., floor(a * 8. + by)) / 8. * aurora * dark * .62; } }
+    // stars hold still and stay lit: thousands of faint ones, thicker along the milky way, a few bright ones with their own colour
+    float h = hash(q), g = hash(q + 40.); vec3 hue = g < .16 ? vec3(1., .80, .60) : g < .32 ? vec3(1., .93, .78) : g < .6 ? vec3(.74, .84, 1.) : vec3(.95, .97, 1.);
+    float star = h > .9962 - glow * .022 ? .22 + .6 * g * g : 0.; vec2 cell = floor(q / 47.), big = cell * 47. + 7. + floor(33. * vec2(hash(cell + 2.), hash(cell + 7.))), z = abs(q - big); float size = hash(cell);
+    if (size > .58) { hue = z.x + z.y < 3.5 ? (hash(cell + 5.) < .3 ? vec3(1., .78, .58) : hash(cell + 5.) < .65 ? vec3(.70, .82, 1.) : vec3(1.)) : hue; float l = z.x + z.y; if (l < .5) star = 1.; else if (l < 1.5) star = max(star, size > .8 ? .62 : .3); else if (size > .9 && (z.x == 0. || z.y == 0.) && l < 3.5) star = max(star, .26); }
+    c = mix(c, hue, star * dark * smoothstep(view.y - 80., view.y - 230., q.y) * (1. - .25 * full));
+    float when = time / 17., n = floor(when), t = fract(when) * 17.; if (t < 1.1) { vec2 a = vec2(view.x * (.35 + .55 * hash(vec2(n, 1.))), view.y * (.05 + .2 * hash(vec2(n, 2.)))), dir = vec2(hash(vec2(n, 3.)) > .5 ? 1. : -1., .42), w = q - a - dir * t * 150.; float back = dot(w, -dir) / dot(dir, dir);     // now and then, a shooting star
+      if (back > 0. && back < 46. && length(w + dir * back) < .75) c = mix(c, vec3(1., .97, .88), (1. - back / 46.) * smoothstep(1.1, .7, t) * dark); } }
+  if (night < .95) { vec2 e = q - sunAt; float l = length(e), low = clamp(dusk * 1.4, 0., 1.), show = (1. - veil * .95) * (1. - night); vec3 hot = mix(vec3(1., .98, .86), vec3(1., .86, .58), low);         // the sun, where it really is
+    c = mix(c, hot, max(0., floor(exp(-max(0., l - 11.) / mix(9., 34., low)) * 6. * mix(.55, .8, low) + bayer(px) - .5)) / 6. * show); if (l < 11.) c = mix(c, hot * 1.02, show); }
+  vec2 m = q - moon; float R = 13.; if (moonOn > .5 && dark > .01) { float a = exp(-(max(0., length(m) - R)) / 30.) * full; c += vec3(.55, .62, .78) * max(0., floor(a * 7. + bayer(px) - .5)) / 7. * .42 * dark; }
+  if (moonOn > .5 && length(m) < R) { vec2 u = m / R; vec3 n = vec3(u.x, -u.y, sqrt(max(0., 1. - dot(u, u)))); float lit = dot(n, sunDir);
+    vec2 r = mat2(cos(moonTurn), sin(moonTurn), -sin(moonTurn), cos(moonTurn)) * u; float sea = noise(r * 2.7 + 11.3) * .7 + noise(r * 6. + 3.) * .3;
+    vec3 face = sea > .56 ? vec3(.74, .79, .82) : sea > .5 ? vec3(.86, .88, .86) : vec3(.97, .96, .88);
+    float glow = mix(.34, 1., max(night, dusk * .8)) * (1. - veil * .85); c = lit > (bayer(px) - .5) * .12 ? mix(c, face, glow) : mix(c, vec3(.1, .14, .24), .5 * night * (1. - veil)); }
+  if (night < .5 && rain + flakes < .3 && dusk < .9) for (int i = 0; i < 7; i++) { vec2 b2 = q - floor(birds[i]); float w = abs(b2.x), f = sin(time * 7. + float(i) * 1.9);
+      if (w <= 3. && b2.y == (f > .3 ? -floor(w * .5) : f > -.4 ? 0. : floor(w * .5))) c = P(2, 0); }
+  return c; }
+vec3 paint(int k, ivec2 p, ivec2 px){
+  ivec2 src; ivec3 d = scene(k, p, src); open = d.r / 16 == 0 && d.g == 0; int ramp = d.r / 16, st = d.r - ramp * 16, row = ramp;
+  vec2 sn = floor(texelFetch(snows, ivec3(clamp(src, ivec2(0), ivec2(959, 359)), k), 0).rg * 255. + .5); float need = sn.x, level = k >= 2 ? alp : snowy;
+  if (k != 4 && !(k == 5 && ramp != 2 && ramp != 7) && !(k == 3 && (ramp == 14 || ramp == 13 || ramp == 15)) && d.g != 1 && p.y >= 0 && need < 254.5 && need / 254. < level && ramp != 0) { if (ramp != 3) { st = sn.y > 20. ? int(sn.y / 40. + .5) - 1 : ramp == 2 ? clamp((st * 5 + 1) / 7, 0, 4) : clamp(1 + st * 4 / 6, 1, 4); row = ramp = 3; } }
+  else row = ramp == 14 && (d.g == 12 || k >= 4) ? 21 : d.g == 8 ? 16 + (d.b >> 6) : d.g == 2 && ramp == 5 ? 20 : ramp;
+  float sun = cover * (1. - cover) * 4.;                                                  // slow cloud shadows, only with broken cloud
+  if (sun > .2 && k == 0 && d.g != 1 && d.g != 7 && ramp != 0 && ramp != 9) { float s = noise(vec2(float(p.x) * .007 - time * .035, float(p.y) * .02 + 3.)); if (s > .64 + bayer(px) * .025) st = max(0, st - 1); }
+  vec3 c = P(row, st);
+  if (ramp == 0 && d.g == 0) c = sky(px, c);
+  if (k != 1) walkers(k, p, d, c); if (k == 2) camp(p, px, d, c); if (d.g == 14 && night + dusk > .5) c = vec3(1., .78, .42);
+  if (warm > .5 && night > .5 && k < 2 && ramp != 0 && p.y > (k == 1 ? 190 : 285) && rain < .1) {                   // fireflies on summer nights
+    vec2 cell = floor(vec2(p) / 23.), q = cell * 23. + 4. + floor(15. * vec2(hash(cell), hash(cell + 9.))) + floor(3. * vec2(sin(time * .7 + cell.x), cos(time * .6 + cell.y)));
+    float on = smoothstep(-.4, .6, sin(time * .8 + hash(cell) * 40.)); if (hash(cell + 3.) > .72) { vec2 e = abs(vec2(p) - q); if (e.x + e.y < 1.) c = mix(c, vec3(1., .95, .62), on); else if (e.x + e.y < 2.) c = mix(c, vec3(.86, .78, .32), .6 * on); } }
+  if (warm > .5 && night < .5 && rain < .1 && d.g != 13 && k < 4 && p.y > (k == 0 ? 318 : k == 1 ? 262 : 292)) {               // butterflies on warm days
+    vec2 cell = floor((vec2(p) + vec2(0., 7.)) / vec2(58., 26.)); float h = hash(cell + 5.); if (h > .62) { vec2 q = cell * vec2(58., 26.) + vec2(29., 6.) + floor(vec2(20. * sin(time * .5 + h * 50.) + 5. * sin(time * 1.7 + h * 9.), 5. * sin(time * 1.3 + h * 70.) + 1.5 * sin(time * 5. + h * 20.)));
+      vec2 e = vec2(p) - q; float flap = step(0., sin(time * 11. + h * 60.)); if (e.y == 0. && e.x == 0.) c = P(6, 1); else if ((abs(e.x) == 1. && (e.y == 0. || e.y == -1.) && flap > .5) || (e.x == 0. && e.y == -1. && flap < .5)) c = h > .87 ? P(9, 4) : h > .75 ? P(10, 4) : P(1, 5); } }
+  if (k == 5 && sea > .5 && d.g != 13) for (int i = 0; i < 7; i++) { float f = float(i), t = fract(time * .55 + f * .37), x = 330. + f * 84. + 14. * sin(f * 7.); vec2 e = vec2(p) - vec2(x, 346.); float u = length(vec2(e.x * .8, e.y + 16. * sin(t * 3.14))) ; if (e.y < 0. && u < 9. * (1. - t * .5) && hash(vec2(p) + floor(time * 12.)) > .55 + t * .4) c = mix(c, P(8, 7), (sea - .4) * 1.4); }
+  if (storm > .5 && ramp == 0) { float n = floor(time / 9.), t = fract(time / 9.) * 9., x = view.x * hash(vec2(n, 4.)); c += vec3(.34, .36, .46) * exp(-t * 2.6) * exp(-abs(float(px.x) - x) / 150.) * step(.35, hash(vec2(n, 8.))); }            // far off lightning, one slow glow at a time
+  if (fog > .01) { float f = fog * (.45 + .55 * noise(vec2(float(px.x) * .008 - time * .05, float(px.y) * .03))) * (ramp == 9 || ramp == 0 ? .6 : 1.) * smoothstep(-40., 230., float(p.y)); f = floor(f * 7. + bayer(px)) / 7.; c = mix(c, P(1, 2), min(.86, f)); }
+  float fall = k == 2 || k == 3 ? max(flakes, .16 * smoothstep(.55, .75, alp) * (1. - rain)) : flakes;
+  for (int l = 0; l < 3; l++) { float z = float(l);
+    if (fall > .01) { float size = 15. - z * 3.5; vec2 q = vec2(px) + vec2(-drift * (34. - z * 8.) + sin(time * .7 + z * 2. + floor(float(px.y) / 30.)) * 1.5, -time * (26. - z * 7.)); vec2 cell = floor(q / size), s = floor(size * vec2(hash(cell + z), hash(cell + 17. + z)) * .84); vec2 e = floor(q - cell * size) - s;
+      if (hash(cell + 31.) < fall * .8 && e.x >= 0. && e.y >= 0. && e.x < (l == 0 ? 2. : 1.) && e.y < (l == 0 ? 2. : 1.)) { c = mix(c, P(3, 4) * 1.04, l == 2 ? .6 : .95); open = false; } }
+    if (rain > .01) { vec2 q = vec2(px); q.x -= floor(q.y * wind * .35); float col = floor(q.x), h = hash(vec2(col, z)), y = mod(q.y - time * (230. - z * 45.) - h * 700., 96. + 40. * z);
+      if (h < rain * .3 && y < 9. - z * 2.) { c = mix(c, P(8, 6), .52 - z * .12); open = false; } } }
+  return c; }
+void main(){                                             // travel is always the same idea: zoom in on where the next place is, until you are standing in it
+  ivec2 px = ivec2(gl_FragCoord.x, view.y - gl_FragCoord.y); vec3 c; float b = blend;
+  if (A == B || b <= 0.) c = paint(A, px + ivec2(orgA), px);
+  else { vec2 full = vec2(px) + orgA; float s = pow(K, b); vec2 rel = full - mix(H, C, b); ivec2 ph = ivec2(floor(H + rel / s + .5)), pc = ivec2(floor(C + rel * K / s + .5));
+    float d = length(rel * vec2(.8, 1.)) / 430.; if (pc.y > 359) pc.y = 359 - abs((pc.y - 351) % 16 - 8); bool inside = float(min(pc.x, 959 - pc.x)) > bayer(px) * 90., near = b > .999 || (inside && (b - .5) * 2.7 - d * 1.05 > bayer(px) * .22);
+    c = near ? paint(B, pc, px) : paint(A, ph, px); }
+  o = vec4(c, open ? 0. : 1.); }`;
+// second pass, at the full sharpness of the screen: puts the clouds in the sky so they can drift by less than one art pixel at a time
+const SHARP = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D art, pal, clouds; uniform float slip, size, cover, fog, height, read, reach, low; uniform vec2 view; uniform vec4 calm; out vec4 o;
+void main(){ vec2 q = vec2(gl_FragCoord.x, height - gl_FragCoord.y) / size; vec4 t = texelFetch(art, ivec2(int(q.x), int(view.y) - 1 - int(q.y)), 0); vec3 c = t.rgb;
+  if (t.a < .5 && cover > .02) for (int l = 0; l < 2; l++) { vec2 z = q + vec2(-slip * (l == 0 ? .6 : 1.) + float(l) * 431., l == 0 ? 14. : -20.); if (z.y < 0. || z.y > 149.) continue;
+    vec4 k = texelFetch(clouds, ivec2(int(mod(z.x, 960.)), int(z.y)), 0); if (k.g > .5 && k.b < cover * (l == 0 ? .7 : 1.02)) c = mix(texelFetch(pal, ivec2(int(k.r * 255. + .5) - 16, 1), 0).rgb, c, max(fog * .4, calm.z * (1. - smoothstep(calm.x, calm.x + calm.w, q.x)) * (1. - smoothstep(calm.y, calm.y + 40., q.y)))); }
+  if (read > .005) { ivec2 z = ivec2(q); int m[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); float by = (float(m[(z.y & 3) * 4 + (z.x & 3)]) + .5) / 16.;           // dusk gathers behind the words while you read
+    float k = read * (1. - low * smoothstep(.42, .74, q.y / view.y)) * (reach > .5 ? .8 : .84 * (1. - smoothstep(.42, .7, q.x / view.x))); c = mix(c, vec3(.043, .078, .15), floor(k * 12. + by) / 12.); }
+  o = vec4(c, 1.); }`;
+
+const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t);
+// where the camera stands in each picture [wide screen, phone], and where the wizard's hat is
+const VIEW = [[.545, .16], [.4, .575], [.56, .69], [.375, .66], [.573, .74], [.505, .555]], HEAD = [[229, 294], [534, 274], [630, 284], [699, 258], [630, 314], [594, 284]];
+// what to zoom in on: [spot in this picture, the same spot in the next one, how much closer]
+const WAY = [[[507, 322], [629, 272], 2.81], [[500, 172], [540, 224], 3.4], [[605, 122], [540, 210], 3.4], [[518, 294], [560, 262], 8], [[554, 238], [664, 268], 12]];
+
+export async function createWorld(canvas, season, words = [312, 335]) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false }); if (!gl) return null;
+  const get = n => load(`assets/${n}.png`), pair = n => Promise.all([get(n + '-map'), get(n + '-snow')]), dressed = t => Promise.all([pair('valley-' + t), pair(t === 'winter' ? 'willow-bare' : 'willow')]);
+  const [[v0, v1], camp, summit, market, harbour, ship, cl, sp] = await Promise.all([dressed(season), pair('camp'), pair('summit'), pair('market'), pair('harbour'), pair('ship'), get('clouds'), get('sprites')]), all = [v0, v1, camp, summit, market, harbour, ship];
+  const build = frag => { const prog = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'], [gl.FRAGMENT_SHADER, frag]]) {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(prog, s); }
+    gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog)); const U = {}; return { prog, u: n => U[n] ??= gl.getUniformLocation(prog, n) }; };
+  const main = build(FRAG), sharp = build(SHARP), u = main.u, one = (n, v) => gl.uniform1f(u(n), v); gl.useProgram(main.prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  const tex = (unit, name, kind, up) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(kind, gl.createTexture());
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(kind, k, gl.NEAREST);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(kind, k, gl.CLAMP_TO_EDGE); up(); gl.uniform1i(u(name), unit); };
+  const T2 = gl.TEXTURE_2D, TA = gl.TEXTURE_2D_ARRAY, flat = img => () => gl.texImage2D(T2, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  const pile = list => () => { gl.texStorage3D(TA, 1, gl.RGBA8, 960, 360, 7); list.forEach((im, i) => gl.texSubImage3D(TA, 0, 0, 0, i, 960, 360, 1, gl.RGBA, gl.UNSIGNED_BYTE, im)); };
+  tex(0, 'maps', TA, pile(all.map(a => a[0]))); tex(1, 'snows', TA, pile(all.map(a => a[1]))); tex(3, 'clouds', T2, flat(cl)); tex(4, 'sprites', T2, flat(sp)); const art = gl.createTexture(), stage = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(T2, art); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(T2, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(T2, k, gl.CLAMP_TO_EDGE);
+  gl.useProgram(sharp.prog); [['art', 5], ['pal', 2], ['clouds', 3]].forEach(([n, i]) => gl.uniform1i(sharp.u(n), i)); gl.useProgram(main.prog);
+  tex(2, 'pal', T2, () => gl.texImage2D(T2, 0, gl.RGBA, 16, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)); gl.activeTexture(gl.TEXTURE2);
+
+  // everything below eases towards whatever the page last asked for
+  const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0 }, want = { ...now }, keys = Object.keys(now);
+  let asked = season, cols = null, moon = { on: 0, x: .8, y: .2, turn: 0, sun: [0, 0, 1] }, sunny = { x: .8, y: .5 }, first = true; const bytes = new Uint8Array(16 * ROWS * 4);
+  const st = { A: 0, B: 0, blend: 0, t: 20, vw: 1, vh: 1, css: 1, phone: 0, n: 1, slip: 60, drift: 0, odd: 0, read: 0, low: 1 };
+  function recolour(k) {
+    const day = 1 - want.night - want.dusk, a = palette('day', season), b = palette('sunset', season), e = palette('sunrise', season), c = palette('night', season), grey = clamp((want.cover - .6) / .4) * .8; let moved = false; cols ??= new Float32Array(a.length);
+    for (let i = 0; i < a.length; i += 3) { const row = i / 48 | 0, v = [0, 1, 2].map(j => a[i + j] * day + (b[i + j] + (e[i + j] - b[i + j]) * want.dawn) * want.dusk + c[i + j] * want.night), l = v[0] * .3 + v[1] * .59 + v[2] * .11, g = grey * (row < 2 ? .85 : .32);
+      for (let j = 0; j < 3; j++) { const goal = (v[j] + (l * (row === 1 ? .84 : .9) + [0, 2, 6][j] - v[j]) * g), d = goal - cols[i + j]; if (Math.abs(d) > .4) moved = true; cols[i + j] = Math.abs(d) < .4 ? goal : cols[i + j] + d * k; } }
+    if (!moved && !first) return; for (let i = 0, n = cols.length / 3; i < n; i++) { for (let j = 0; j < 3; j++) bytes[i * 4 + j] = clamp(cols[i * 3 + j], 0, 255); bytes[i * 4 + 3] = 255; }
+    gl.texSubImage2D(T2, 0, 0, 0, 16, ROWS, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
   }
-  const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
-  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-
-  function ramp(stops, k) {
-    const out = [];
-    for (let i = 0; i < k; i++) {
-      const t = i / (k - 1);
-      let j = 0;
-      while (j < stops.length - 2 && t > stops[j + 1][0]) j++;
-      const u = clamp01((t - stops[j][0]) / (stops[j + 1][0] - stops[j][0]));
-      const a = hex(stops[j][1]), b = hex(stops[j + 1][1]);
-      out.push(a.map((v, n) => Math.round(v + (b[n] - v) * u)));
-    }
-    return out;
+  function fit() {                                       // whole device pixels per art pixel, so nothing is ever blurred
+    const box = canvas.parentElement.getBoundingClientRect(), d = devicePixelRatio || 1, w = box.width * d, h = box.height * d, tall = h > w; st.phone = +(box.width < 900);
+    const n = Math.max(1, Math.ceil(w / 960 - .001), Math.min(Math.floor((h - words[+tall] * d) / 255), Math.floor(h / 300)));
+    st.vw = Math.ceil(w / n); st.vh = Math.ceil(h / n); st.css = n / d; st.n = n; canvas.width = st.vw * n; canvas.height = st.vh * n;
+    canvas.style.width = st.vw * n / d + 'px'; canvas.style.height = st.vh * n / d + 'px';
+    gl.activeTexture(gl.TEXTURE5); gl.texImage2D(T2, 0, gl.RGBA, st.vw, st.vh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, stage); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T2, art, 0); gl.activeTexture(gl.TEXTURE2); draw(true);
   }
-
-  // Few colour steps + ordered dithering = banded retro gradient
-  const SKY = ramp([[0, '#000000'], [0.3, '#01030a'], [0.65, '#040d28'], [1, '#0a2050']], 14);
-  const SEA = ramp([[0, '#08234a'], [0.5, '#093257'], [0.85, '#0a455c'], [1, '#105c63']], 12);
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 + 1 / 32 - 0.5);
-
-  function px(x, y, c, a) {
-    x |= 0; y |= 0;
-    if (x < 0 || y < 0 || x >= W || y >= H || a <= 0) return;
-    const i = (y * W + x) * 4;
-    buf[i] += (c[0] - buf[i]) * a;
-    buf[i + 1] += (c[1] - buf[i + 1]) * a;
-    buf[i + 2] += (c[2] - buf[i + 2]) * a;
+  const org = k => Math.round(clamp(160 + 640 * VIEW[k][st.phone] - st.vw / 2, 0, 960 - st.vw));
+  function draw(all) {
+    if (all) { gl.useProgram(main.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, stage); gl.viewport(0, 0, st.vw, st.vh); paintArt(); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(sharp.prog); gl.viewport(0, 0, st.vw * st.n, st.vh * st.n); const s = sharp.u;
+    gl.uniform2f(s('view'), st.vw, st.vh); gl.uniform1f(s('slip'), st.slip); gl.uniform1f(s('read'), st.read); gl.uniform1f(s('low'), st.low); gl.uniform1f(s('reach'), st.phone); gl.uniform1f(s('size'), st.n); st.phone ? gl.uniform4f(s('calm'), st.vw * .9, 190 / st.css, .6, 9) : gl.uniform4f(s('calm'), st.vw * .3, 300 / st.css, .8, st.vw * .16); gl.uniform1f(s('height'), st.vh * st.n); gl.uniform1f(s('cover'), now.cover); gl.uniform1f(s('fog'), now.fog); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-
-  // Render text with the browser, then threshold it into hard pixels
-  function textBitmap(segs, cut = 110) {
-    const c = document.createElement('canvas');
-    c.width = 900; c.height = 60;
-    const g = c.getContext('2d');
-    g.fillStyle = '#fff';
-    let x = 2;
-    for (const [t, size, dy] of segs) {
-      g.font = `${size}px Georgia, "Times New Roman", serif`;
-      g.fillText(t, x, 40 + dy);
-      x += g.measureText(t).width;
-    }
-    const d = g.getImageData(0, 0, c.width, c.height).data;
-    const pts = [];
-    let minX = 1e9, minY = 1e9, maxX = 0, maxY = 0;
-    for (let y = 0; y < c.height; y++) {
-      for (let xx = 0; xx < c.width; xx++) {
-        if (d[(y * c.width + xx) * 4 + 3] > cut) {
-          pts.push([xx, y]);
-          if (xx < minX) minX = xx; if (xx > maxX) maxX = xx;
-          if (y < minY) minY = y; if (y > maxY) maxY = y;
-        }
-      }
-    }
-    return { pts: pts.map(([a, b]) => [a - minX, b - minY]), w: maxX - minX + 1, h: maxY - minY + 1 };
+  function paintArt() {
+    const top = 360 - st.vh, glide = st.A !== st.B, way = WAY[st.A] ?? WAY[0], a = glide ? Math.round(org(st.A) + (org(st.B) - org(st.A)) * st.blend) : org(st.A);
+    gl.uniform2f(u('view'), st.vw, st.vh); gl.uniform2f(u('orgA'), a, top); gl.uniform2f(u('orgB'), org(st.B), top); one('time', st.t); one('blend', st.blend); gl.uniform1i(u('A'), st.A); gl.uniform1i(u('B'), st.B);
+    keys.forEach(k => k === 'dawn' || one(k, now[k])); one('drift', st.drift); gl.uniform2f(u('H'), ...way[0]); gl.uniform2f(u('C'), ...way[1]); one('K', way[2]); one('work', { autumn: 1, spring: 2 }[season] ?? 0); one('moonOn', moon.on); one('moonTurn', moon.turn); gl.uniform3f(u('sunDir'), ...moon.sun); gl.uniform2f(u('sunAt'), Math.floor(st.vw * sunny.x), Math.floor((st.vh - 150) * sunny.y)); gl.uniform2f(u('moon'), Math.floor(st.vw * moon.x), Math.floor((st.vh - 150) * moon.y));
+    const b = []; for (let i = 0; i < 7; i++) { const row = [0, 1, 1, 2, 2, 3, 3][i], side = i % 2 ? -1 : 1; b.push(((st.t * 6 + 260) % (st.vw + 160)) - 60 - row * 9, st.vh - 360 + 84 + side * row * 5 + Math.sin(st.t * .5) * 6); }
+    gl.uniform2fv(u('birds'), b); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const euler = s => [['e', s, 0], ['iπ', s * 0.8, -s * 0.5], [' + 1 = 0', s, 0]];
-  const ito = s => {
-    const sub = ['t', s * 0.65, s * 0.25];
-    return [['df(W', s, 0], sub, [') = f′(W', s, 0], sub, [')dW', s, 0], sub, [' + ½f″(W', s, 0], sub, [')dt', s, 0]];
-  };
-  const blackScholes = s => {
-    const sub = n => [n, s * 0.65, s * 0.25];
-    return [['C = SN(d', s, 0], sub('1'), [') − Ke', s, 0], ['−rT', s * 0.65, -s * 0.45], ['N(d', s, 0], sub('2'), [')', s, 0]];
-  };
-
-  // 3x5 pixel digits for the binary
-  const GLYPH = { 0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010', '010', '111'] };
-  function drawBits(str, x, y, c, a) {
-    for (const ch of str) {
-      const g = GLYPH[ch];
-      if (g) for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) if (g[r][k] === '1') px(x + k, y + r, c, a);
-      x += 4;
-    }
-  }
-
-  // ---------- coral reef sprite ----------
-  const CORAL = [
-    { c: [58, 92, 214], l: [104, 146, 250], tex: ['LCLC', 'CDCD', 'LCLC', 'CDCD'] },   // tube
-    { c: [208, 78, 148], l: [242, 128, 186], tex: ['LCCL', 'CLLC', 'CCLC', 'LCCD'] },  // brain
-    { c: [150, 62, 186], l: [196, 112, 226], tex: ['CLCC', 'LDLC', 'CLCL', 'CCLD'] },  // bubble
-    { c: [196, 52, 56], l: [238, 98, 88], tex: ['LCDC', 'CLCL', 'DCLC', 'CLCD'] },     // fire
-    { c: [212, 184, 62], l: [246, 222, 108], tex: ['LLCC', 'CCLL', 'LLCC', 'CCLD'] },  // horn
-  ];
-  const PLANTS = [
-    ['X..X', 'X.XX', '.XX.', '..X.'],
-    ['.X..', '.X.X', 'XXX.', '.X..'],
-    ['XX.X', '.XXX', '..X.', '..X.'],
-  ];
-  const SEAGRASS = ['..X.', 'X.X.', 'X.XX', '.XX.'];
-  const SAND = [[178, 165, 122], [166, 152, 110], [190, 178, 134]];
-  const TINT = [16, 90, 112];
-
-  function makeReef(r) {
-    const B = 4, cols = Math.ceil(W / B);
-    const R = new Uint8ClampedArray(W * REEF_H * 4);
-    const put = (x, y, c, a = 1, onlyEmpty = false) => {
-      if (x < 0 || y < 0 || x >= W || y >= REEF_H) return;
-      const i = (y * W + x) * 4;
-      if (onlyEmpty && R[i + 3]) return;
-      for (let n = 0; n < 3; n++) R[i + n] = c[n] * 0.82 + TINT[n] * 0.18;
-      R[i + 3] = a * 255;
-    };
-    const noise = (s) => {
-      const v = Array.from({ length: cols / s + 3 }, r);
-      return x => {
-        const p = x / s, i = Math.floor(p), t = p - i, e = t * t * (3 - 2 * t);
-        return v[i] + (v[i + 1] - v[i]) * e;
-      };
-    };
-    const hN = noise(5), tN = noise(8), sN = noise(3);
-    const glow = [];
-    kelp = [];
-
-    for (let cx = 0; cx < cols; cx++) {
-      const x0 = cx * B;
-      const edge = Math.pow(Math.abs(cx / cols - 0.5) * 2, 1.4);
-      const h = Math.floor(hN(cx) * 3.4 + edge * 3);
-      const sandTop = REEF_H - 8 - (sN(cx) > 0.62 ? 4 : 0);
-      for (let y = sandTop; y < REEF_H; y++) for (let x = x0; x < x0 + B; x++) put(x, y, SAND[(r() * 3) | 0]);
-
-      let top = sandTop;
-      const base = Math.floor(tN(cx) * CORAL.length * 0.999);
-      for (let k = 0; k < h; k++) {
-        const t = CORAL[(base + (r() < 0.2 ? 1 : 0)) % CORAL.length];
-        top -= B;
-        for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {
-          const m = t.tex[j][i];
-          const c = m === 'L' ? t.l : m === 'D' ? t.c.map(v => v * 0.68) : t.c;
-          const n = (r() - 0.5) * 22;
-          put(x0 + i, top + j, [c[0] + n, c[1] + n, c[2] + n]);
-        }
-      }
-
-      const d = r();
-      if (d < 0.42) {
-        const t = CORAL[(base + (r() < 0.5 ? 0 : 2)) % CORAL.length];
-        const p = PLANTS[(r() * PLANTS.length) | 0];
-        p.forEach((row, j) => [...row].forEach((ch, i) => ch === 'X' && put(x0 + i, top - p.length + j, t.l)));
-      } else if (d < 0.6) {
-        SEAGRASS.forEach((row, j) => [...row].forEach((ch, i) => ch === 'X' && put(x0 + i, top - 4 + j, [70, 160, 82])));
-      } else if (d < 0.7) {
-        const n = 1 + ((r() * 3) | 0);
-        for (let k = 0; k < n; k++) glow.push([x0 + k, top - 2]);
-      }
-      if (h <= 1 && r() < 0.3) kelp.push({ x: x0 + 1 + ((r() * 2) | 0), y: top, h: 18 + ((r() * 32) | 0), ph: r() * 6.28 });
-    }
-
-    // Sea pickles: small glowing dots with a soft halo
-    for (const [x, y] of glow) {
-      for (let dy = -3; dy <= 4; dy++) for (let dx = -3; dx <= 3; dx++) {
-        const dd = Math.hypot(dx, dy - 0.5);
-        if (dd < 3.6) put(x + dx, y + dy, [200, 255, 150], 0.22 * (1 - dd / 3.6), true);
-      }
-    }
-    for (const [x, y] of glow) { put(x, y, [235, 255, 170]); put(x, y + 1, [170, 225, 100]); }
-    return R;
-  }
-
-  // ---------- cargo hauler ----------
-  // Faces right: main engines on the left edge (rows 3-4), long white cargo hull with panel lines,
-  // armoured forward section with glowing thruster nozzles, small green skid underneath
-  const HAULER = [
-    '............KKKKK...',
-    '.KKRKKKKKKKKKtttOK..',
-    'KGWWWWpWWWWpWOOOOOK.',
-    'EGWbbWpWbbWpWOoOOOKN',
-    'EGwwwwpwwwwpwOOOOOK.',
-    'KKKKKKKKKKKKKooooOKN',
-    '.............KggK...',
-  ];
-  const HAUL_PIVOT = 4;    // sprite row whose top edge is the engine centreline
-  const HC = {
-    K: [40, 46, 62], G: [84, 90, 106], W: [234, 232, 224], w: [196, 194, 186],
-    p: [164, 164, 162], b: [214, 200, 170], g: [56, 112, 70],
-  };
-  const LIVERY = [
-    { O: [232, 128, 58], o: [176, 92, 44], t: [246, 190, 120] },  // orange
-    { O: [46, 96, 60], o: [30, 64, 40], t: [84, 136, 90] },        // dark green
-  ];
-  const HAUL_SLOPES = [0, 0.3, -0.3, 0.55, -0.55]; // flat or diagonal, rising or falling
-  const HAUL_F = 0.3;      // parallax layer it flies on
-  const HAUL_TRAIL = 1.8;  // seconds of exhaust left behind
-  let hauler = null, nextHauler = 3 + Math.random() * 3;
-
-  function updateHauler(si) {
-    if (hauler && time - hauler.t0 > hauler.dur + HAUL_TRAIL) {
-      hauler = null;
-      nextHauler = time + 8 + Math.random() * 10;
-    }
-    if (hauler || time < nextHauler) return;
-    const skyBottom = Math.min(H, WL - si - 30); // keep it above the water
-    if (skyBottom < 40) { nextHauler = time + 5; return; }
-    const pick = a => a[(Math.random() * a.length) | 0];
-    const speed = 51 + Math.random() * 18;
-    const slope = pick(HAUL_SLOPES), dx = W + 60, dy = slope * dx;
-    // Aim the middle of the run at the visible sky, so diagonals cross the screen
-    const mid = 10 + Math.random() * (skyBottom * 0.6);
-    hauler = {
-      t0: time, speed, dur: Math.hypot(dx, dy) / speed,
-      x0: -30, x1: W + 30,
-      y: mid - dy / 2 + si * HAUL_F, dy,
-      drop: 4 + Math.random() * 8, seed: Math.random() * 100,
-      col: { ...HC, ...pick(LIVERY) },
-    };
-  }
-
-  function drawHauler(si, put) {
-    const h = hauler, now = time - h.t0;
-    // Gentle downward arc, so the exhaust curves away to the upper left
-    const pos = age => {
-      const p = (now - age) / h.dur;
-      return [h.x0 + (h.x1 - h.x0) * p, h.y + h.dy * p + h.drop * (1 - (1 - p) * (1 - p)) - si * HAUL_F];
-    };
-
-    const step = 0.5 / h.speed;
-    for (let a = 0.03; a < HAUL_TRAIL && now - a > 0; a += step) {
-      const [x, y] = pos(a);
-      const k = a / HAUL_TRAIL, fade = Math.pow(1 - k, 1.6);
-      const c = k < 0.1 ? [255, 226, 150] : k < 0.45 ? [255, 150, 64] : [214, 86, 44];
-      const yy = Math.round(y + Math.sin(a * 23 + h.seed) * k * 1.6);
-      put(x, yy, c, 0.85 * fade);
-      if (k < 0.1) put(x, yy - 1, c, 0.85 * fade);
-    }
-
-    if (now > h.dur) return;
-    const [x, y] = pos(0);
-    const flick = ((time * 12) | 0) % 2;
-    const col = {
-      ...h.col,
-      E: flick ? [255, 170, 60] : [255, 224, 140],
-      N: flick ? [255, 224, 140] : [255, 150, 50],
-      R: (time * 1.4) % 1 < 0.18 ? [255, 70, 60] : HC.K,
-    };
-
-    // Point the sprite along the direction of travel (snapped to 5° so it doesn't shimmer),
-    // rotating about the engine centreline and sampling nearest-neighbour to keep hard pixels
-    const p = now / h.dur;
-    const step5 = Math.PI / 36;
-    const ang = Math.round(Math.atan2(h.dy + 2 * h.drop * (1 - p), h.x1 - h.x0) / step5) * step5;
-    const cs = Math.cos(ang), sn = Math.sin(ang);
-    const cx = x + 1, cy = Math.round(y), R = HAULER[0].length + 2;
-    for (let Y = cy - R; Y <= cy + R; Y++) {
-      for (let X = Math.floor(cx) - R; X <= cx + R; X++) {
-        const dx = X + 0.5 - cx, dy = Y + 0.5 - cy;
-        const u = Math.floor(dx * cs + dy * sn), v = Math.floor(HAUL_PIVOT - dx * sn + dy * cs);
-        const ch = HAULER[v] && HAULER[v][u];
-        if (ch && ch !== '.') put(X, Y, col[ch], 1);
-      }
-    }
-  }
-
-  // ---------- build (on load and resize) ----------
-  function build() {
-    W = Math.ceil(innerWidth / P);
-    H = Math.ceil(innerHeight / P) + 1;
-    canvas.width = W; canvas.height = H;
-    canvas.style.width = W * P + 'px';
-    canvas.style.height = H * P + 'px';
-    img = ctx.createImageData(W, H);
-    buf = img.data;
-    docH = Math.ceil(document.documentElement.scrollHeight / P);
-    WL = Math.round(docH * WATERLINE);
-    reefTop = docH - REEF_H;
-
-    const r = mulberry32(20260429);
-    const gauss = () => (r() + r() + r() + r() - 2) / 0.577;
-
-    // Parallax star layers: f = scroll speed relative to the page
-    stars = [];
-    for (const L of [{ f: 0.12, area: 260, amax: 0.45 }, { f: 0.3, area: 700, amax: 0.7 }, { f: 0.55, area: 2200, amax: 0.95 }]) {
-      const ext = WL * L.f + H;
-      const n = Math.round((W * ext) / L.area);
-      for (let i = 0; i < n; i++) {
-        const y = r() * ext;
-        if (r() > 0.1 + 0.9 * Math.pow(1 - y / ext, 1.6)) continue; // thinner as you go down
-        const tint = r();
-        stars.push({
-          f: L.f, x: (r() * W) | 0, y, a: L.amax * (0.35 + 0.65 * r()),
-          c: tint < 0.7 ? [255, 255, 255] : tint < 0.85 ? [200, 222, 255] : [255, 240, 205],
-          tw: r() < 0.25 ? r() * 6.28 : -1,
-          big: L.f > 0.5 && r() < 0.12,
-        });
-      }
-    }
-
-    // Milky Way: faint diagonal band on the slowest layer
-    milky = [];
-    const mx0 = -W * 0.1, my0 = H * 0.78, mx1 = W * 1.1, my1 = H * 0.04;
-    const len = Math.hypot(mx1 - mx0, my1 - my0);
-    const nx = -(my1 - my0) / len, ny = (mx1 - mx0) / len;
-    for (let i = 0, n = Math.round(len * 5); i < n; i++) {
-      const u = r();
-      const sig = H * 0.06 * (0.7 + 0.5 * Math.sin(u * 9 + 1));
-      const o = gauss() * sig;
-      const haze = r() < 0.55;
-      milky.push({
-        x: Math.round(mx0 + (mx1 - mx0) * u + nx * o), y: my0 + (my1 - my0) * u + ny * o,
-        a: haze ? 0.05 + 0.07 * r() : (0.12 + 0.28 * r()) * Math.exp(-(o * o) / (2 * sig * sig)),
-        c: haze ? [150, 175, 230] : r() < 0.5 ? [255, 255, 255] : [215, 228, 255],
-      });
-    }
-
-    // Small spiral galaxy
-    galaxy = [];
-    const gx = W * 0.84, gy = H * 0.72;
-    for (let i = 0; i < 260; i++) {
-      const arm = i % 2, t = r() * 3.2, rad = 1 + t * 4.2 + gauss() * 0.8;
-      const ang = t * 1.9 + arm * Math.PI;
-      galaxy.push({
-        x: Math.round(gx + Math.cos(ang) * rad), y: gy + Math.sin(ang) * rad * 0.45,
-        a: 0.5 * (1 - t / 3.6) + 0.05, c: t < 0.6 ? [255, 244, 220] : [190, 210, 255],
-      });
-    }
-
-    // Formulas and binary
-    const S = W < 240 ? 11 : 15, s = W < 240 ? 8 : 9;
-    const eb = textBitmap(euler(S)), ib = textBitmap(ito(s), 80), bb = textBitmap(blackScholes(s), 80);
-    const fitX = (x, b) => Math.max(2, Math.min(Math.round(x), W - b.w - 2));
-    spaceText = [
-      { b: eb, f: 0.3, x: fitX(W * 0.7, eb), y: H * 0.1 },
-      { b: ib, f: 0.3, x: fitX(W * 0.06, ib), y: H * 1.25 },
-      { b: bb, f: 0.3, x: fitX(W * 0.6, bb), y: H * 1.9 },
-    ];
-    spaceBits = [];
-    const BITS = ['1', '0', '10', '01', '101', '1001', '110', '0110'];
-    for (let i = 0; i < 9; i++) {
-      const f = r() < 0.5 ? 0.3 : 0.55;
-      spaceBits.push({ s: BITS[(r() * BITS.length) | 0], f, x: (r() * (W - 20)) | 0, y: r() * (WL * f + H) * 0.7 });
-    }
-
-    const oceanH = reefTop - WL;
-    oceanText = [
-      { b: ib, x: fitX(W * 0.52, ib), y: WL + oceanH * 0.22 },
-      { b: bb, x: fitX(W * 0.1, bb), y: WL + oceanH * 0.4 },
-      { b: eb, x: fitX(W * 0.08, eb), y: WL + oceanH * 0.6 },
-    ];
-    oceanBits = [];
-    for (let i = 0; i < 6; i++) oceanBits.push({ s: BITS[(r() * BITS.length) | 0], x: (r() * (W - 20)) | 0, y: WL + 20 + r() * (oceanH - 60) });
-
-    bubbles = [];
-    for (let i = 0, n = Math.max(6, (W / 28) | 0); i < n; i++) {
-      bubbles.push({ x: (r() * W) | 0, sp: 4 + r() * 6, ph: r() * 200, range: 60 + r() * 140, ch: r() < 0.5 ? '0' : '1', ring: r() < 0.4 });
-    }
-
-    reef = makeReef(r);
-  }
-
-  // ---------- draw ----------
-  function draw() {
-    const sy = scrollY / P, si = Math.floor(sy);
-    if (!reduceMotion) updateHauler(si);
-    canvas.style.transform = `translateY(${-(sy - si) * P}px)`;
-
-    // Background gradient + light rays in the water
-    for (let y = 0; y < H; y++) {
-      const wy = si + y;
-      const sea = wy >= WL;
-      const pal = sea ? SEA : SKY;
-      const t = sea ? clamp01((wy - WL) / (docH - WL)) : clamp01(wy / WL);
-      const pos = t * (pal.length - 1), brow = (wy & 3) * 4, last = pal.length - 1;
-      const rs = sea ? 9 * (1 - 0.6 * t) : 0;
-      for (let x = 0, i = y * W * 4; x < W; x++, i += 4) {
-        let k = Math.round(pos + BAYER[brow + (x & 3)]);
-        k = k < 0 ? 0 : k > last ? last : k;
-        const c = pal[k];
-        let add = 0;
-        if (rs && ((((x + wy * 0.45 + time * 3) % 64) + 64) % 64) < 8) add = rs;
-        buf[i] = c[0] + add * 0.5; buf[i + 1] = c[1] + add; buf[i + 2] = c[2] + add; buf[i + 3] = 255;
-      }
-    }
-
-    // Space: everything above the waterline, fading out as it nears the water
-    if (si < WL) {
-      const skyPx = (x, y, c, a) => px(x, y, c, a * clamp01((WL - si - y) / 40));
-      // Distant objects fade out over the first part of the descent
-      const layer = (pts, f) => {
-        const depthFade = clamp01(1 - (si / WL) * 1.8);
-        if (!depthFade) return;
-        for (const p of pts) {
-          const y = Math.round(p.y - si * f);
-          if (y >= 0 && y < H) skyPx(p.x, y, p.c, p.a * depthFade);
-        }
-      };
-      layer(milky, 0.12);
-      layer(galaxy, 0.3);
-      for (const s of stars) {
-        const y = Math.round(s.y - si * s.f);
-        if (y < 0 || y >= H) continue;
-        const a = s.tw >= 0 ? s.a * (0.55 + 0.45 * Math.sin(time * 1.7 + s.tw)) : s.a;
-        skyPx(s.x, y, s.c, a);
-        if (s.big) {
-          skyPx(s.x - 1, y, s.c, a * 0.35); skyPx(s.x + 1, y, s.c, a * 0.35);
-          skyPx(s.x, y - 1, s.c, a * 0.35); skyPx(s.x, y + 1, s.c, a * 0.35);
-        }
-      }
-      const shimmer = 0.3 + 0.06 * Math.sin(time * 0.8);
-      for (const t of spaceText) {
-        const oy = Math.round(t.y - si * t.f);
-        if (oy > H || oy + t.b.h < 0) continue;
-        for (const [x, y] of t.b.pts) skyPx(t.x + x, oy + y, [190, 225, 255], shimmer);
-      }
-      for (const b of spaceBits) {
-        const oy = Math.round(b.y - si * b.f);
-        if (oy > -6 && oy < H) {
-          const a = 0.32 * clamp01((WL - si - oy) / 40);
-          drawBits(b.s, b.x, oy, [170, 215, 255], a);
-        }
-      }
-      if (hauler) drawHauler(si, skyPx);
-    }
-
-    // Water surface
-    const surf = WL - si;
-    if (surf > -3 && surf < H + 3) {
-      for (let x = 0; x < W; x++) {
-        const y = surf + Math.round(Math.sin(x * 0.12 + time * 1.3) * 1.2);
-        px(x, y, [110, 160, 210], 0.5);
-        px(x, y + 1, [70, 120, 180], 0.25);
-      }
-    }
-
-    // Ocean: faint formulas and binary
-    for (const t of oceanText) {
-      const oy = Math.round(t.y - si);
-      if (oy > H || oy + t.b.h < 0) continue;
-      for (const [x, y] of t.b.pts) px(t.x + x, oy + y, [180, 235, 240], 0.12);
-    }
-    for (const b of oceanBits) drawBits(b.s, b.x, Math.round(b.y - si), [180, 235, 240], 0.2);
-
-    const ry = reefTop - si;
-    if (ry < H + 10 && ry > -REEF_H - 260) {
-      // Bubbles (some are 0s and 1s) rising from the reef
-      for (const b of bubbles) {
-        const prog = ((time * b.sp + b.ph) % b.range) / b.range;
-        const by = Math.round(ry + 10 - prog * b.range);
-        const bx = b.x + Math.round(Math.sin(time * 1.4 + b.ph));
-        const a = 0.45 * (1 - prog);
-        if (b.ring) {
-          const c = [200, 240, 255];
-          px(bx, by - 1, c, a); px(bx - 1, by, c, a); px(bx + 1, by, c, a); px(bx, by + 1, c, a);
-        } else {
-          drawBits(b.ch, bx, by, [200, 240, 255], a);
-        }
-      }
-
-      // Kelp, swaying
-      for (const k of kelp) {
-        for (let i = 0; i < k.h; i++) {
-          const x = k.x + Math.round(Math.sin(time * 1.1 + i * 0.18 + k.ph) * (i / k.h) * 2);
-          const y = ry + k.y - i;
-          px(x, y, [42, 128, 66], 1);
-          if (i % 4 === 2) px(x + ((i >> 2) % 2 ? 1 : -1), y, [64, 162, 84], 1);
-        }
-      }
-
-      // Reef sprite
-      for (let y = 0; y < REEF_H; y++) {
-        const sy2 = ry + y;
-        if (sy2 < 0 || sy2 >= H) continue;
-        for (let x = 0; x < W; x++) {
-          const i = (y * W + x) * 4, a = reef[i + 3];
-          if (a) px(x, sy2, [reef[i], reef[i + 1], reef[i + 2]], a / 255);
-        }
-      }
-    }
-
-    ctx.putImageData(img, 0, 0);
-  }
-
-  // ---------- loop ----------
-  let dirty = true, last = 0, rebuild = false;
-  function frame(ts) {
-    if (rebuild) { build(); rebuild = false; dirty = true; }
-    if (!reduceMotion) time = ts / 1000;
-    if (dirty || (!reduceMotion && ts - last > 50)) { draw(); last = ts; dirty = false; }
-    requestAnimationFrame(frame);
-  }
-  addEventListener('scroll', () => { dirty = true; }, { passive: true });
-  addEventListener('resize', () => { rebuild = true; });
-  new ResizeObserver(() => { rebuild = true; }).observe(document.body);
-  build();
-  requestAnimationFrame(frame);
-
-  // ---------- thin cursor trail ----------
-  if (reduceMotion || !matchMedia('(pointer: fine)').matches) return;
-  const tc = document.getElementById('trail');
-  const g = tc.getContext('2d');
-  const LIFE = 350;
-  let pts = [];
-  function sizeTrail() {
-    const dpr = devicePixelRatio || 1;
-    tc.width = innerWidth * dpr; tc.height = innerHeight * dpr;
-    tc.style.width = innerWidth + 'px'; tc.style.height = innerHeight + 'px';
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  sizeTrail();
-  addEventListener('resize', sizeTrail);
-  addEventListener('mousemove', e => pts.push({ x: e.clientX, y: e.clientY, t: performance.now() }));
-  (function tick(now) {
-    g.clearRect(0, 0, innerWidth, innerHeight);
-    pts = pts.filter(p => now - p.t < LIFE);
-    g.lineWidth = 1;
-    g.lineCap = 'round';
-    for (let i = 1; i < pts.length; i++) {
-      g.strokeStyle = `rgba(186, 230, 253, ${(1 - (now - pts[i].t) / LIFE) * 0.6})`;
-      g.beginPath();
-      g.moveTo(pts[i - 1].x, pts[i - 1].y);
-      g.lineTo(pts[i].x, pts[i].y);
-      g.stroke();
-    }
-    requestAnimationFrame(tick);
-  })(performance.now());
-})();
+  const api = { fit, draw, state: st,
+    set(w) { if (w.season && w.season !== asked) { const t = asked = w.season; dressed(t).then(two => { if (asked !== t) return; for (const [u, j] of [[0, 0], [1, 1]]) { gl.activeTexture(gl.TEXTURE0 + u); two.forEach((p, i) => gl.texSubImage3D(TA, 0, 0, 0, i, 960, 360, 1, gl.RGBA, gl.UNSIGNED_BYTE, p[j])); } gl.activeTexture(gl.TEXTURE2); season = t; first = true; }).catch(() => { asked = season; }); } if (w.moon) moon = w.moon; if (w.sun) sunny = w.sun; for (const k of keys) if (w[k] !== undefined) want[k] = w[k]; },
+    go(A, B, blend) { st.A = A; st.B = B; st.blend = ease(blend); }, set read(v) { [st.read, st.low] = v; }, get season() { return season; },
+    unit() { return st.css; }, head(k, who) { const h = who ? season === 'autumn' ? [544, 332] : [418 + st.t * 3 % 260, 332] : HEAD[k]; return { x: (h[0] - org(k)) * st.css, y: (h[1] - 360 + st.vh) * st.css }; },         // where the wizard is on screen
+    step(dt, calm) { if (!calm) { st.t += dt; st.slip = (st.slip + dt * (1.6 + now.wind * 3)) % 9600; st.drift += dt * (now.wind + (st.B === 3 ? .5 : 0)); } const k = first || calm ? 1 : 1 - Math.exp(-dt * 2.4); for (const n of keys) now[n] += (want[n] - now[n]) * k; recolour(k); first = false; st.odd ^= 1; draw(!st.phone || st.odd || st.blend > 0 && st.blend < 1); } };
+  new ResizeObserver(fit).observe(canvas.parentElement); fit(); return api;
+}

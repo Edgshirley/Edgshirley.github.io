@@ -1,256 +1,79 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Edward Shirley</title>
-  <meta name="description" content="Edward Shirley — MSc Computational Finance at UCL. Quantitative finance, machine learning and trading competitions.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edward Shirley</title>
+<meta name="description" content="Edward Shirley, MSc Computational Finance at UCL. Trading competitions, bots and forecasting projects.">
+<meta property="og:image" content="https://edgshirley.github.io/assets/share.png"><meta name="twitter:card" content="summary_large_image"><meta property="og:title" content="Edward Shirley"><meta property="og:description" content="MSc Computational Finance at UCL. Trading competitions, bots and forecasting projects.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="scene" aria-hidden="true"></canvas>
-<canvas id="trail" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-li" viewBox="0 0 256 256"><path fill="currentColor" d="M216,24H40A16,16,0,0,0,24,40V216a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V40A16,16,0,0,0,216,24ZM96,176a8,8,0,0,1-16,0V112a8,8,0,0,1,16,0ZM88,96a12,12,0,1,1,12-12A12,12,0,0,1,88,96Zm96,80a8,8,0,0,1-16,0V140a20,20,0,0,0-40,0v36a8,8,0,0,1-16,0V112a8,8,0,0,1,15.79-1.78A36,36,0,0,1,184,140Z"/></symbol><symbol id="i-x" viewBox="0 0 256 256"><path fill="currentColor" d="M215,219.85a8,8,0,0,1-7,4.15H160a8,8,0,0,1-6.75-3.71l-40.49-63.63L53.92,221.38a8,8,0,0,1-11.84-10.76l61.77-68L41.25,44.3A8,8,0,0,1,48,32H96a8,8,0,0,1,6.75,3.71l40.49,63.63,58.84-64.72a8,8,0,0,1,11.84,10.76l-61.77,67.95,62.6,98.38A8,8,0,0,1,215,219.85Z"/></symbol><symbol id="i-gh" viewBox="0 0 256 256"><path fill="currentColor" d="M216,104v8a56.06,56.06,0,0,1-48.44,55.47A39.8,39.8,0,0,1,176,192v40a8,8,0,0,1-8,8H104a8,8,0,0,1-8-8V216H72a40,40,0,0,1-40-40A24,24,0,0,0,8,152a8,8,0,0,1,0-16,40,40,0,0,1,40,40,24,24,0,0,0,24,24H96v-8a39.8,39.8,0,0,1,8.44-24.53A56.06,56.06,0,0,1,56,112v-8a58.14,58.14,0,0,1,7.69-28.32A59.78,59.78,0,0,1,69.07,28,8,8,0,0,1,76,24a59.75,59.75,0,0,1,48,24h24a59.75,59.75,0,0,1,48-24,8,8,0,0,1,6.93,4,59.74,59.74,0,0,1,5.37,47.68A58,58,0,0,1,216,104Z"/></symbol><symbol id="i-cv" viewBox="0 0 256 256"><path fill="currentColor" d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,176H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm-8-56V44l44,44Z"/></symbol><symbol id="i-pin" viewBox="0 0 256 256"><path fill="currentColor" d="M128,16a88.1,88.1,0,0,0-88,88c0,75.3,80,132.17,83.41,134.55a8,8,0,0,0,9.18,0C136,236.17,216,179.3,216,104A88.1,88.1,0,0,0,128,16Zm0,56a32,32,0,1,1-32,32A32,32,0,0,1,128,72Z"/></symbol></svg>
+<a class="skip" href="#projects">Skip to projects</a>
+<div class="world"><canvas id="world" role="img" aria-label="An animated pixel art landscape that changes as you scroll: a valley, a willow lake, a snowy mountain camp and a summit above a desert."></canvas>
+  <button class="bubble" id="bubble" type="button" hidden><canvas aria-hidden="true"></canvas><span class="say" aria-hidden="true"></span></button></div>
 
-<aside class="hud depth-rail" aria-hidden="true">
-  <span class="tk" style="top:0%">400 km</span>
-  <span class="tk" style="top:14.5%">300 km</span>
-  <span class="tk" style="top:29%">200 km</span>
-  <span class="tk" style="top:43.5%">100 km</span>
-  <span class="tk sea" style="top:58%">Sea level</span>
-  <span class="tk" style="top:72%">10 m</span>
-  <span class="tk" style="top:86%">20 m</span>
-  <span class="tk" style="top:100%">30 m</span>
-  <span class="mark" id="railmark">Alt 400 km</span>
-</aside>
-<div class="hud depth-chip" aria-hidden="true"><span id="chipk">Alt</span><b id="chipv">400 km</b></div>
-
-<header class="site-header">
-  <nav class="wrap nav">
-    <a href="#" class="logo">ES</a>
-    <ul>
-      <li><a href="#projects">Projects</a></li>
-      <li><a href="#experience">Experience</a></li>
-      <li><a href="#education">Education</a></li>
-      <li><a href="https://x.com/egshirley" target="_blank" rel="noopener">Blog</a></li>
-      <li><a href="cv.pdf" class="btn-sm">CV</a></li>
-    </ul>
-  </nav>
+<header class="bar">
+  <a class="name" href="#top">Edward Shirley</a>
+  <nav aria-label="Main" class="trail"><ol id="menu"><li><a href="#about">About</a></li><li><a href="#projects">Projects</a></li><li><a href="#experience">Experience</a></li><li><a href="#education">Education</a></li><li><a href="#hello">Say hello</a></li></ol>
+    <svg class="hiker" viewBox="0 0 12 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#4a1f2a" d="M6 0h1v1H6z"/><path fill="#4a1f2a" d="M5 1h1v1H5z"/><path fill="#8c2f2f" d="M6 1h1v1H6z"/><path fill="#4a1f2a" d="M5 2h1v1H5z"/><path fill="#8c2f2f" d="M6 2h1v1H6z"/><path fill="#c8503a" d="M7 2h1v1H7z"/><path fill="#4a1f2a" d="M4 3h2v1H4z"/><path fill="#8c2f2f" d="M6 3h1v1H6z"/><path fill="#c8503a" d="M7 3h1v1H7z"/><path fill="#4a1f2a" d="M3 4h2v1H3z"/><path fill="#8c2f2f" d="M5 4h2v1H5z"/><path fill="#c8503a" d="M7 4h2v1H7z"/><path fill="#ee8a55" d="M2 5h4v1H2z"/><path fill="#f7c98f" d="M6 5h4v1H6z"/><path fill="#4a1f2a" d="M1 6h4v1H1z"/><path fill="#8c2f2f" d="M5 6h2v1H5z"/><path fill="#c8503a" d="M7 6h4v1H7z"/><path fill="#ee8a55" d="M4 7h3v1H4z"/><path fill="#f7c98f" d="M7 7h1v1H7z"/><path fill="#ee8a55" d="M4 8h1v1H4z"/><path fill="#1a1a24" d="M5 8h1v1H5z"/><path fill="#f7c98f" d="M6 8h1v1H6z"/><path fill="#1a1a24" d="M7 8h1v1H7z"/><path fill="#fff0cf" d="M4 9h2v1H4z"/><path fill="#f7ead0" d="M6 9h2v1H6z"/><path fill="#4a1f2a" d="M3 10h1v1H3z"/><path fill="#fff0cf" d="M4 10h2v1H4z"/><path fill="#f7ead0" d="M6 10h2v1H6z"/><path fill="#8c2f2f" d="M8 10h1v1H8z"/><path fill="#4a1f2a" d="M3 11h2v1H3z"/><path fill="#fff0cf" d="M5 11h1v1H5z"/><path fill="#f7ead0" d="M6 11h1v1H6z"/><path fill="#8c2f2f" d="M7 11h1v1H7z"/><path fill="#c8503a" d="M8 11h1v1H8z"/><path fill="#4a1f2a" d="M3 12h2v1H3z"/><path fill="#8c2f2f" d="M5 12h2v1H5z"/><path fill="#c8503a" d="M7 12h2v1H7z"/><path fill="#4a1f2a" d="M2 13h3v1H2z"/><path fill="#8c2f2f" d="M5 13h2v1H5z"/><path fill="#c8503a" d="M7 13h3v1H7z"/><path fill="#4a1f2a" d="M2 14h3v1H2z"/><path fill="#8c2f2f" d="M5 14h2v1H5z"/><path fill="#c8503a" d="M7 14h3v1H7z"/><path fill="#1a1a24" d="M2 15h3v1H2z"/><path fill="#1a1a24" d="M7 15h3v1H7z"/></svg></nav>
+  <div class="out"><a class="go" href="https://www.linkedin.com/in/edward-shirley-941096283/"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-li"/></svg><span>LinkedIn</span></a><a class="go" href="https://x.com/egshirley"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-x"/></svg><span>Blog</span></a><a class="go" href="https://github.com/Edgshirley"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-gh"/></svg><span>GitHub</span></a>
+    <button class="toggle" aria-expanded="false" aria-controls="panel" aria-label="Open menu"><i></i><i></i></button></div>
 </header>
+<div class="panel" id="panel" inert><ul><li><a href="#about">About</a></li><li><a href="#projects">Projects</a></li><li><a href="#experience">Experience</a></li><li><a href="#education">Education</a></li><li><a href="#hello">Say hello</a></li></ul><div class="tiles"><a class="btn" href="https://www.linkedin.com/in/edward-shirley-941096283/"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-li"/></svg>LinkedIn</a><a class="btn" href="https://x.com/egshirley"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-x"/></svg>Blog on X</a><a class="btn" href="https://github.com/Edgshirley"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-gh"/></svg>GitHub</a><a class="btn" href="cv.pdf"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-cv"/></svg>CV</a></div></div>
 
-<main class="wrap">
-  <section class="hero">
-    <p class="pairs">
-      <span><span class="k">Loc</span> <span class="v">London</span></span>
-      <span><span class="k">Prog</span> <span class="v">MSc Computational Finance</span></span>
-      <span><span class="k">Inst</span> <span class="v">UCL</span></span>
-    </p>
-    <h1>Edward Shirley</h1>
-    <div class="links">
-      <a class="btn" href="cv.pdf">Download CV</a>
-      <button class="btn ghost" id="tl-open" type="button">Timeline</button>
-      <a class="btn ghost" href="https://x.com/egshirley" target="_blank" rel="noopener">Blog on X</a>
-      <a class="btn ghost" href="https://github.com/Edgshirley" target="_blank" rel="noopener">GitHub</a>
-      <a class="btn ghost" href="https://www.linkedin.com/in/edward-shirley-941096283/" target="_blank" rel="noopener">LinkedIn</a>
-    </div>
-  </section>
+<main>
+  <section class="hero" id="top" data-scene="0"><div class="hold"><div class="words first">
+    <h1>Edward<br>Shirley</h1>
+    <div class="plate"><p>I study Computational Finance at UCL. I enter trading and coding competitions for fun, and build the bots and models to do well in them. Otherwise I’m probably in the sea.</p>
+    <div class="tiles"><a class="btn" href="https://www.linkedin.com/in/edward-shirley-941096283/"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-li"/></svg>LinkedIn</a><a class="btn" href="https://x.com/egshirley"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-x"/></svg>Blog on X</a><a class="btn" href="https://github.com/Edgshirley"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-gh"/></svg>GitHub</a><a class="btn" href="cv.pdf"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-cv"/></svg>CV</a></div></div>
+  </div></div></section>
 
-  <section id="projects">
-    <h2>Projects &amp; Competitions</h2>
-    <div class="cards">
-      <article class="card" id="battlecode">
-        <div class="card-head"><h3>Cambridge Battlecode</h3><span class="date">Oct – Nov 2026</span></div>
-        <p class="tag">Team · sponsored by Hudson River Trading · 800+ teams</p>
-        <p class="result"><span>Peak position 5th in the UK</span></p>
-        <p>Month-long C++ competition focused on strategy, simulation and iterative bot refinement.</p>
-        <ul class="chips"><li>C++</li><li>Simulation</li><li>Game AI</li></ul>
-      </article>
-      <article class="card" id="imc">
-        <div class="card-head"><h3>IMC Prosperity IV</h3><span class="date">Apr 2026</span></div>
-        <p class="tag">Solo · ~18,000 participants</p>
-        <p class="result"><span>Joint 1st worldwide · Round 1 manual auction</span></p>
-        <p>Built a custom object-oriented log-file parser with visual analytics. Identified and exploited a pair of offsetting bots posting orders several standard deviations from fair value.</p>
-        <ul class="chips"><li>Python</li><li>Market microstructure</li><li>OOP</li></ul>
-      </article>
-      <article class="card" id="fullhouse">
-        <div class="card-head"><h3>Fullhouse Hackathon</h3><span class="date">Jun 2026</span></div>
-        <p class="tag">Adaptive poker bot</p>
-        <p>Gradient-boosting opponent modelling combined with iterative self-play strategy refinement, inspired by AlphaGo's training pipeline — accounting for both board state and individual player behaviour.</p>
-        <ul class="chips"><li>Gradient boosting</li><li>Self-play</li><li>Game theory</li></ul>
-      </article>
-      <article class="card" id="marketmate">
-        <div class="card-head"><h3>Market-Mate</h3><span class="date">Nov 2026</span></div>
-        <p class="tag">Team · Agentverse hackathon · sponsored by Google DeepMind &amp; Jane Street</p>
-        <p>A real-time social prediction market that turns group-chat bets into a live order book, with multi-agent intake and a deterministic zero-sum engine. Friends bid a window's width down, the tightest bidder becomes market maker, and a Gemini-powered dealer drafts, prices and settles bets from real-world results. <a href="https://github.com/Edgshirley/Agentverse_2026" target="_blank" rel="noopener">View the repo on GitHub →</a></p>
-        <ul class="chips"><li>TypeScript</li><li>React</li><li>FastAPI</li><li>Gemini</li><li>Multi-agent</li></ul>
-      </article>
-      <article class="card" id="cpi">
-        <div class="card-head"><h3>US CPI Forecasting</h3><span class="date">Dec 2025 – Jan 2026</span></div>
-        <p class="tag">FRED-MD · 1959–2025 monthly panel</p>
-        <p>Built a walk-forward backtest on the FRED-MD macro panel comparing 12 models for US CPI inflation forecasting; Elastic Net delivered the lowest out-of-sample error while selecting a sparse set of predictors.</p>
-        <p>Showed tree ensembles matched linear models on average but failed in high-volatility regimes because they can’t extrapolate beyond the training range, which argues for regularised linear models under regime shifts.</p>
-        <ul class="chips"><li>scikit-learn</li><li>Time series</li><li>Macro</li></ul>
-      </article>
-    </div>
-    <p class="more">Write-ups on projects and competitions → <a href="https://x.com/egshirley" target="_blank" rel="noopener">@egshirley on X</a></p>
-  </section>
+  <section class="place" id="about" data-scene="1"><div class="col">
+    <h2 class="title">Away from<br>the screen</h2>
+    <div class="plate reveal"><p>I sail, scuba dive and free dive. I taught sailing for six years, and spend part of each summer recording sea life off Dorset with the Marine Conservation Society.</p></div>
+  </div></section>
 
-  <section id="experience">
-    <h2>Experience</h2>
-    <div class="timeline">
-      <div class="item" id="broadreach">
-        <div class="item-head"><h3>Summer Analyst — Broad Reach Investment Management</h3><span class="date">Jul 2025</span></div>
-        <p class="tag">EM macro hedge fund, $2.6bn AUM · London</p>
-        <ul>
-          <li>Developed a momentum-based trading strategy using moving-average derivatives to identify trend reversals; approach validated by the quant team independently developing a similar methodology.</li>
-          <li>Analysed monetary policy, growth outlook and inflation to assess opportunities in the firm's EM portfolio.</li>
-        </ul>
-      </div>
-      <div class="item" id="mcs">
-        <div class="item-head"><h3>Volunteer — Marine Conservation Society</h3><span class="date">Summers 2025 – 2026</span></div>
-        <p class="tag">Bridport, Dorset</p>
-        <ul><li>Documented marine species and coastal habitats to support conservation research along Lyme Bay.</li></ul>
-      </div>
-      <div class="item" id="sailing">
-        <div class="item-head"><h3>Sailing Instructor — Sutton Bingham Sailing Club</h3><span class="date">2017 – 2023</span></div>
-        <ul><li>Led a team of instructors teaching students.</li></ul>
-      </div>
-    </div>
-  </section>
+  <section class="place" id="projects" data-scene="2"><div class="col">
+    <h2 class="title">Things I’ve<br>cooked up</h2>
+    <article class="card reveal"><canvas data-art="battle" aria-hidden="true"></canvas><div><p class="when">October to November 2026</p><h3>Cambridge Battlecode</h3><p class="win">5th in the UK at our peak</p><p>A month of writing C++ bots that fight other teams’ bots, then fixing whatever just beat us. Team entry, more than 800 teams, sponsored by Hudson River Trading.</p><p class="tools">C++, simulation, game AI</p></div></article><article class="card reveal"><canvas data-art="market" aria-hidden="true"></canvas><div><p class="when">April 2026</p><h3>IMC Prosperity IV</h3><p class="win">Joint 1st in the world</p><p>Joint 1st was in the Round 1 manual auction, which I entered solo among about 18,000 people. I also wrote a log parser with visual analytics, which turned up a pair of offsetting bots posting orders several standard deviations from fair value. I traded against them.</p><p class="tools">Python, market microstructure</p></div></article><article class="card reveal"><canvas data-art="cards" aria-hidden="true"></canvas><div><p class="when">June 2026</p><h3>Poker bot</h3><p>Built for the Fullhouse Hackathon. It models each opponent with gradient boosting, learns by playing itself, and changes its game to suit the board and whoever it is up against.</p><p class="tools">Gradient boosting, self play, game theory</p></div></article><article class="card reveal"><canvas data-art="book" aria-hidden="true"></canvas><div><p class="when">November 2026</p><h3>Market Mate</h3><p>Turns any argument in your group chat into a market. Friends bid down the width of the spread, the tightest bidder makes the market, and a Gemini powered dealer prices and settles it. Built by a team at the Agentverse hackathon.</p><p class="tools">TypeScript, React, FastAPI, Gemini</p><a class="link" href="https://github.com/Edgshirley/Agentverse_2026">View the code on GitHub</a></div></article><article class="card reveal"><canvas data-art="tails" aria-hidden="true"></canvas><div><p class="when">In progress</p><h3>Random price generator</h3><p>Makes prices for an IMC Prosperity style market from first principles. The first part is done: measuring how often really big moves turn up, which is far more than a normal distribution says.</p><p class="tools">Python, statistics, C++ to come</p><a class="link" href="https://github.com/Edgshirley/maxent-price-generator">View the code on GitHub</a></div></article><article class="card reveal"><canvas data-art="forecast" aria-hidden="true"></canvas><div><p class="when">December 2025 to January 2026</p><h3>US CPI forecasting</h3><p>Twelve models tried to predict inflation from the FRED MD monthly panel, 1959 to 2025. Elastic Net had the lowest error with only a few predictors. The tree models fell over when things got volatile, because they cannot predict outside what they have seen.</p><p class="tools">scikit learn, time series, macro</p></div></article>
+    <p class="plate reveal"><strong>One day:</strong> a simulated space economy, with scarce resources and markets that actually work.</p>
+  </div></section>
 
-  <section id="education">
-    <h2>Education</h2>
-    <div class="timeline">
-      <div class="item" id="ucl">
-        <div class="item-head"><h3>University College London — MSc Computational Finance</h3><span class="date">2026 – 2027</span></div>
-        <p>Stochastic Processes · Numerical Methods for Finance · Advanced ML in Finance · Applied Computational Finance · Research Computing with C++ · Financial Engineering</p>
-      </div>
-      <div class="item" id="exeter">
-        <div class="item-head"><h3>University of Exeter — BSc Accounting &amp; Finance</h3><span class="date">2023 – 2026</span></div>
-        <p class="result"><span>First Class Honours · Dean's Commendation (Years 2 &amp; 3)</span></p>
-        <div class="marks">
-          <div><span>Advanced Mathematics for Economists</span><span class="meter" data-v="84"></span><span class="v">84%</span></div>
-          <div><span>Machine Learning for Economics</span><span class="meter" data-v="84"></span><span class="v">84%</span></div>
-          <div><span>Futures &amp; Options</span><span class="meter" data-v="72"></span><span class="v">72%</span></div>
-        </div>
-      </div>
-    </div>
-  </section>
+  <section class="place" id="experience" data-scene="3"><div class="col">
+    <h2 class="title">Experience</h2>
+    <article class="plate reveal"><p class="when">July 2025</p><h3>Summer Analyst, Broad Reach Investment Management</h3><p class="sub">Emerging markets macro hedge fund, $2.6bn under management, London</p><p>I developed a momentum strategy that uses moving average derivatives to spot trend reversals. It turned out the quant team had independently built something similar.</p><p>I also looked at monetary policy, growth and inflation to assess opportunities in the portfolio.</p></article>
+    <article class="plate reveal"><p class="when">Summers 2025 and 2026</p><h3>Volunteer, Marine Conservation Society</h3><p class="sub">Bridport, Dorset</p><p>I recorded marine species and coastal habitats to support conservation research along Lyme Bay.</p></article>
+    <article class="plate reveal"><p class="when">2017 to 2023</p><h3>Sailing Instructor, Sutton Bingham Sailing Club</h3><p>I led a team of instructors teaching students.</p></article>
+  </div></section>
 
-  <section id="skills">
-    <h2>Skills &amp; Interests</h2>
-    <div class="skills">
-      <div><h3>Programming</h3>
-        <ul class="chips"><li>Python</li><li>NumPy</li><li>pandas</li><li>scikit-learn</li><li>matplotlib</li><li>C++</li></ul></div>
-      <div><h3>Mathematics</h3>
-        <ul class="chips"><li>Linear Algebra</li><li>Probability Theory</li><li>Real Analysis</li><li>Stochastic Calculus</li></ul></div>
-      <div><h3>Outside work</h3>
-        <ul class="chips"><li>Scuba diving</li><li>Free diving</li><li>Sailing</li><li>UCL AI Society</li><li>UCL Poker Society</li></ul></div>
-    </div>
-  </section>
+  <section class="place" id="education" data-scene="4"><div class="col">
+    <h2 class="title">Education</h2>
+    <article class="plate reveal"><p class="when">2026 to 2027</p><h3>MSc Computational Finance, University College London</h3><p>Stochastic Processes, Numerical Methods for Finance, Advanced Machine Learning in Finance, Applied Computational Finance, Research Computing with C++, Financial Engineering</p></article>
+    <article class="plate reveal"><p class="when">2023 to 2026</p><h3>BSc Accounting and Finance, University of Exeter</h3><p class="win">First Class Honours</p><p>Dean’s Commendation in years 2 and 3</p><dl class="marks"><div><dt>Advanced Mathematics for Economists</dt><dd>84%</dd></div><div><dt>Machine Learning for Economics</dt><dd>84%</dd></div><div><dt>Futures and Options</dt><dd>72%</dd></div></dl></article>
+    <article class="plate reveal" id="skills"><h3>What I work with</h3><p>Python, NumPy, pandas, scikit learn, matplotlib and C++. Linear algebra, probability, real analysis and stochastic calculus. Also in the UCL AI Society and the UCL Poker Society.</p></article>
+  </div></section>
+
+  <section class="place last" id="hello" data-scene="5"><div class="col">
+    <h2 class="title">Say hello</h2>
+    <div class="plate"><p>LinkedIn is the easiest way to reach me. I write up what I’m building on X, and the code goes on GitHub.</p><div class="tiles"><a class="btn" href="https://www.linkedin.com/in/edward-shirley-941096283/"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-li"/></svg>LinkedIn</a><a class="btn" href="https://x.com/egshirley"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-x"/></svg>Blog on X</a><a class="btn" href="https://github.com/Edgshirley"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-gh"/></svg>GitHub</a><a class="btn" href="cv.pdf"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-cv"/></svg>CV</a></div><p class="made">© 2026 Edward Shirley. No cookies, nothing stored. Weather by <a href="https://open-meteo.com/">Open-Meteo</a>.</p></div>
+  </div></section>
 </main>
 
-<dialog id="tl" aria-label="Timeline">
-    <div class="hud plotpanel">
-      <div class="phead"><span class="v">Activity 2023 – 2027</span>
-        <span class="legend"><span><i class="sw"></i>Event</span><span><i class="sw h"></i>Approx range</span></span><button class="x" id="tl-close" type="button">Close ✕</button></div>
-      <div class="pbody">
-        <div class="plotwrap">
-          <div id="plot"></div>
-          <div class="axis"><div class="ticks" id="ticks"></div><div></div></div>
-          <div class="now" id="now"></div>
-        </div>
-        <div class="callout" id="callout" aria-live="polite"></div>
-      </div>
-    </div>
-</dialog>
-
-<footer class="wrap footer">
-  <p>© 2026 Edward Shirley ·
-    <a href="https://x.com/egshirley" target="_blank" rel="noopener">X</a> ·
-    <a href="https://github.com/Edgshirley" target="_blank" rel="noopener">GitHub</a> ·
-    <a href="https://www.linkedin.com/in/edward-shirley-941096283/" target="_blank" rel="noopener">LinkedIn</a>
-  </p>
-</footer>
-<div class="seabed" aria-hidden="true"></div>
-
-<script>
-(() => {
-  // Timeline: month index from Jan 2023, axis spans 60 months (2023-2027).
-  const M = (y, m) => (y - 2023) * 12 + m - 1, SPAN = 60;
-  const T = [
-    { id:'battlecode', tag:'Battlecode', when:'Oct – Nov 2026', note:'Peak 5th in UK · 800+ teams', bars:[[M(2026,10),M(2026,12)]] },
-    { id:'marketmate', tag:'Market-Mate', when:'Nov 2026', note:'Agentverse hackathon · team', bars:[[M(2026,11),M(2026,12)]] },
-    { id:'fullhouse', tag:'Fullhouse', when:'Jun 2026', note:'Adaptive poker bot', bars:[[M(2026,6),M(2026,7)]] },
-    { id:'imc', tag:'IMC Prosperity', when:'Apr 2026', note:'Joint 1st worldwide · R1 manual', bars:[[M(2026,4),M(2026,5)]] },
-    { id:'cpi', tag:'CPI Forecast', when:'Dec 2025 – Jan 2026', note:'12 models · Elastic Net best OOS', bars:[[M(2025,12),M(2026,2)]] },
-    { id:'broadreach', tag:'Broad Reach', when:'Jul 2025', note:'Summer analyst · EM macro fund', bars:[[M(2025,7),M(2025,8)]] },
-    { id:'mcs', tag:'Marine Cons', when:'Summers 2025 – 2026', note:'Volunteer · Lyme Bay', h:1, bars:[[M(2025,6),M(2025,9)],[M(2026,6),M(2026,9)]] },
-    { id:'sailing', tag:'Sailing Inst', when:'2017 – 2023', note:'Starts off scale (2017)', h:1, clip:1, bars:[[0,12]] },
-    { id:'ucl', tag:'UCL MSc', when:'2026 – 2027', note:'Computational Finance', h:1, bars:[[M(2026,9),M(2027,10)]] },
-    { id:'exeter', tag:'Exeter BSc', when:'2023 – 2026', note:'First Class Honours', h:1, bars:[[M(2023,9),M(2026,7)]] },
-  ];
-  const dlg = document.getElementById('tl');
-  document.getElementById('tl-open').addEventListener('click', () => dlg.showModal());
-  document.getElementById('tl-close').addEventListener('click', () => dlg.close());
-  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-  const plot = document.getElementById('plot'), callout = document.getElementById('callout');
-  const pc = v => (v / SPAN * 100) + '%';
-  function select(t) {
-    plot.querySelectorAll('.row').forEach(r => r.classList.toggle('on', r.dataset.id === t.id));
-    callout.innerHTML =
-      `<div><span class="k">Trk</span><span class="v">${t.tag}</span></div>` +
-      `<div><span class="k">When</span><span>${t.when}</span></div>` +
-      `<div><span class="k">Note</span><span>${t.note}</span></div>`;
-  }
-  for (const t of T) {
-    const a = document.createElement('a');
-    a.className = 'row'; a.href = '#' + t.id; a.dataset.id = t.id;
-    a.setAttribute('aria-label', `${t.tag}, ${t.when}`);
-    a.innerHTML = `<div class="track">${t.bars.map(([s, e]) =>
-      `<i class="bar${t.h ? ' h' : ''}${t.clip ? ' clip' : ''}" style="left:${pc(s)};width:${pc(e - s)}"></i>`).join('')}</div>
-      <span class="rtag">${t.tag}</span>`;
-    a.addEventListener('mouseenter', () => select(t));
-    a.addEventListener('focus', () => select(t));
-    a.addEventListener('click', () => dlg.close());
-    plot.appendChild(a);
-  }
-  select(T[0]);
-
-  const ticks = document.getElementById('ticks');
-  for (let y = 2023; y <= 2027; y++) ticks.insertAdjacentHTML('beforeend', `<span style="left:${pc(M(y,1))}">${y}</span>`);
-  const d0 = new Date();
-  const nowM = Math.min(SPAN, Math.max(0, M(d0.getUTCFullYear(), d0.getUTCMonth() + 1) + (d0.getUTCDate() - 1) / 31));
-  ticks.insertAdjacentHTML('beforeend', `<span class="nowtag" style="left:${pc(nowM)}">Now</span>`);
-  document.getElementById('now').style.left = `calc((100% - var(--rail)) * ${nowM / SPAN})`;
-
-  // segmented meters
-  document.querySelectorAll('.meter[data-v]').forEach(m => {
-    const n = Math.round(m.dataset.v / 5);
-    m.innerHTML = Array.from({ length: 20 }, (_, i) => `<i${i < n ? ' class="f"' : ''}></i>`).join('');
-  });
-
-  // Depth readout: matches the scene, whose waterline sits at 58% of the page.
-  const WATERLINE = 0.58, TOP_KM = 400, REEF_M = 30;
-  const mark = document.getElementById('railmark'), ck = document.getElementById('chipk'), cv = document.getElementById('chipv');
-  let lastTxt = '';
-  function onScroll() {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    const p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
-    const sea = p >= WATERLINE;
-    const k = sea ? 'Depth' : 'Alt';
-    const v = sea ? ((p - WATERLINE) / (1 - WATERLINE) * REEF_M).toFixed(1) + ' m'
-                  : Math.round(TOP_KM * (1 - p / WATERLINE)) + ' km';
-    mark.style.top = (p * 100) + '%';
-    if (k + v !== lastTxt) { lastTxt = k + v; mark.textContent = k + ' ' + v; ck.textContent = k; cv.textContent = v; }
-  }
-  addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', onScroll);
-  onScroll();
-})();
-</script>
-<script src="scene.js"></script>
+<button class="here" id="here" type="button" aria-expanded="false" aria-controls="tune"><svg viewBox="0 0 256 256" aria-hidden="true"><use href="#i-pin"/></svg><span id="status">London</span></button>
+<div class="tune" id="tune" role="dialog" aria-label="Make it your world" inert>
+  <h2>Make it your world</h2>
+  <p>Pick a place and the season, light, weather and moon change to match. Nothing is stored. It just pulls the weather for where you are, because it’s cool.</p>
+  <form id="find"><label for="city">Your city</label><div class="row"><input id="city" name="city" list="cities" autocomplete="off" placeholder="Try Sydney"><button class="btn" type="submit">Go</button></div><datalist id="cities"></datalist></form>
+  <button class="link" id="locate" type="button">Use my location</button>
+  <p class="note" id="note" role="status"></p>
+  <fieldset data-set="time"><legend>Time</legend><div class="seg"><button type="button" data-v="live">Now</button><button type="button" data-v="sunrise">Sunrise</button><button type="button" data-v="day">Day</button><button type="button" data-v="sunset">Sunset</button><button type="button" data-v="night">Night</button></div></fieldset>
+  <fieldset data-set="season"><legend>Season</legend><div class="seg"><button type="button" data-v="live">Now</button><button type="button" data-v="spring">Spring</button><button type="button" data-v="summer">Summer</button><button type="button" data-v="autumn">Autumn</button><button type="button" data-v="winter">Winter</button></div></fieldset>
+  <fieldset data-set="sky"><legend>Weather</legend><div class="seg"><button type="button" data-v="live">Now</button><button type="button" data-v="clear">Clear</button><button type="button" data-v="cloud">Cloud</button><button type="button" data-v="wind">Wind</button><button type="button" data-v="rain">Rain</button><button type="button" data-v="storm">Storm</button><button type="button" data-v="snow">Snow</button><button type="button" data-v="fog">Fog</button></div></fieldset>
+</div>
+<script type="module" src="main.js"></script>
 </body>
 </html>
