@@ -15,4 +15,4 @@ A hand coded pixel art world sits behind the whole page. It follows the season, 
 
 To run it locally: `python3 -m http.server`, then open http://localhost:8000
 
-Nothing about visitors is stored. Weather and city search come from [Open-Meteo](https://open-meteo.com/). Fonts are Fraunces and Times New Roman (Tinos where Times is missing), and icons are from Phosphor.
+Nothing about visitors is stored. Weather and city search come from [Open-Meteo](https://open-meteo.com/). Flood warnings use Environment Agency flood and river level data from the real-time data API (Beta), and Starship launches come from [The Space Devs](https://thespacedevs.com/). Fonts are Fraunces and Times New Roman (Tinos where Times is missing), and icons are from Phosphor.
