@@ -1,7 +1,9 @@
 import { createWorld, TIMES } from './scene.js';
-import { CITIES, homeCity, sun, sunHeight, moon, season, snowFor, fromCode, FAIR, GROUND, weather, findCity, shower, starship } from './sky.js';
+import { CITIES, sun, sunHeight, moon, season, snowFor, fromCode, FAIR, GROUND, weather, findCity, shower, starship } from './sky.js';
+import { createStill } from './still.js';
 import { drawArt } from './art.js';
 import { drawTrail, ground } from './trail.js';
+import { maths } from './maths.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), root = document.documentElement; root.classList.add('js');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -9,9 +11,15 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, v) =
 // ---------- your place: season, light, weather and moon. Nothing here is ever saved ----------
 const SKY = { clear: fromCode(0), cloud: fromCode(3, 14), wind: fromCode(2, 46), rain: fromCode(63, 22), storm: fromCode(95, 70), snow: fromCode(73, 10), fog: fromCode(45, 3) }, ask = new URLSearchParams(location.search);
 const pick = { time: TIMES.includes(ask.get('time')) ? ask.get('time') : 'live', season: ['spring', 'summer', 'autumn', 'winter'].includes(ask.get('season')) ? ask.get('season') : 'live', sky: SKY[ask.get('sky')] ? ask.get('sky') : 'live', ground: GROUND[ask.get('ground')] ? ask.get('ground') : 'live', up: ['meteors', 'starship'].includes(ask.get('up')) ? ask.get('up') : 'live' }; let ship = { aloft: false, since: 0, next: 0 };
-let place = homeCity(), live = FAIR, reached = null, info = {};
-let world = null; root.classList.add('flat');       // a still picture until the living one is ready
-createWorld($('#world'), pick.season === 'live' ? season(new Date(), place.lat) : pick.season).then(w => { if (!w) return; world = w; apply(); if (pick.up === 'starship') w.launch(calm.matches); root.classList.remove('flat'); }).catch(e => console.warn(e));
+let place = { ...CITIES.find(c => c.name === 'London') }, live = FAIR, reached = null, info = {};
+const nowSeason = () => pick.season === 'live' ? season(new Date(), place.lat) : pick.season, small = innerWidth < 900 || matchMedia('(pointer: coarse)').matches;
+const plain = createStill($('.world'), nowSeason()); let world = plain, slow = 0, seen = 0, engine = 'still pictures'; $('#world').style.visibility = 'hidden';      // painted places first, then the living world if this device is up to it
+function fallBack(why) { if (world === plain) return; const w = world; world = plain; engine = 'still pictures: ' + why; $('#world').style.visibility = 'hidden'; plain.resume(); apply(); w.quit(); }
+async function wake() {
+  const began = performance.now(); try { const w = await createWorld($('#world'), nowSeason()); if (!w) { engine = 'still pictures: no WebGL2'; return; } const took = performance.now() - began;
+    if (w.lost()) { engine = 'still pictures: graphics were lost while building'; return; } world = w; slow = seen = 0; apply(); world.go(plain.state.A, plain.state.B, plain.state.blend); world.step(0, true); if (pick.up === 'starship') w.launch(calm.matches);
+    $('#world').addEventListener('webglcontextlost', e => { e.preventDefault(); fallBack('graphics were lost'); }); $('#world').style.visibility = ''; plain.stop(); engine = `moving, built in ${(took / 1000).toFixed(1)}s`; } catch (e) { engine = 'still pictures: ' + String(e.message ?? e).slice(0, 140); console.warn(e); } }
+const start = () => setTimeout(wake, small ? 1200 : 60); document.readyState === 'complete' ? start() : addEventListener('load', start);
 const clock = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: place.tz }).format(new Date());
 const hour = () => +clock().slice(0, 2);
 let dressed = '', dressTrail = () => {}, wet = false, bowEnds = 0;
@@ -26,13 +34,15 @@ function apply() {
   const alp = Math.max({ winter: .8, spring: .46, summer: .1, autumn: .27 }[s], sky.flakes ? .72 + .2 * sky.flakes : 0, lying ? .55 + .42 * lying : 0);
   const snowy = clamp(Math.max(pick.season === 'live' ? snowFor(s, place.lat) : snowFor(s, 50), sky.flakes ? .5 + .22 * sky.flakes : 0, lying));
   // little things that only happen when they really would
-  const day = today(), out = night < .5 && !sky.storm && sky.rain < .5 && sky.flakes < .3 && g.flood < .3 && deep < .3, dark = night > .5, clear = sky.cover < .75 && !sky.storm; if (sky.rain > .05) { wet = true; bowEnds = 0; } else if (wet) { wet = false; bowEnds = Date.now() + 7e4; setTimeout(apply, 7.1e4); }
+  const day = today(), out = night < .5 && !sky.storm && sky.rain < .5 && sky.flakes < .3 && g.flood < .3 && deep < .3, dark = night > .5, clear = sky.cover < .75 && !sky.storm; if (sky.rain > .05) { wet = true; bowEnds = 0; } else if (wet) { wet = false; bowEnds = Date.now() + 6e3; setTimeout(apply, 6.1e3); }
   const rare = { bow: +(Date.now() < bowEnds && night + dusk < .5), wolf: +(dark && clear && m.on && m.lit > .97), yule: +(dark && !sky.storm && /^12-2[45]$/.test(day)), party: +(dark && !sky.storm && /^(12-31|01-01)$/.test(day)) };
   const dust = sky.rain < .05 && sky.flakes < .05 && !sky.storm ? clamp((sky.sea - .42) / .34) : 0;
   const real2 = shower(at, place, day), stars = pick.up === 'meteors' ? 1 : pick.up === 'live' && real2 && dark ? clamp(.07 + real2.hourly / 120) : 0, orbit = +(pick.up === 'starship' || (pick.up === 'live' && ship.aloft));
   world?.set({ meteors: stars, source: real2 && real2.at[1] < .95 ? real2.at : [.72, -.1], orbit, flood: g.flood, frost: g.frost, ice: g.ice, deep, row: +(night < .5 && !sky.storm && sky.rain < .7), dust, farm: +out, ...rare, season: s, night, dusk, dawn, sea: sky.sea, storm: sky.storm, sun: { x: wide ? .5 + .46 * disc.x : disc.x, y: disc.y }, snowy, alp, cover: sky.cover, rain: sky.rain, flakes: sky.flakes, fog: Math.max(sky.fog, dusk * dawn * .13), wind: sky.wind || .12, warm: +(s === 'summer'), aurora: clamp((Math.abs(place.lat) - 56) / 6), moon: { ...m, on: +(m.on && (night > .5 || m.alt > 7)), x: wide ? .56 + .37 * m.x : m.x } });
   root.dataset.light = night > .5 ? 'night' : 'day'; info = { sky, s, night, dusk, m, out, dust, g, deep, lying, day, ...rare, shower: stars && real2, orbit, tropic: Math.abs(place.lat) < 23.4 }; if (s !== dressed) { dressed = s; dressTrail(); }
-  $('#status').textContent = innerWidth < 900 ? [place.name, live.name && pick.sky === 'live' ? `${live.temp}°C` : null].filter(Boolean).join(', ') : [place.name, pick.time === 'live' ? clock() : pick.time, pick.sky === 'live' ? (live.name ? `${live.temp}°C, ${live.name}` : null) : pick.sky].filter(Boolean).join(', ');
+  const own = ['time', 'season', 'sky', 'ground', 'up'].filter(k => pick[k] !== 'live').map(k => pick[k] === 'up' ? '' : pick[k]), where = place.name === 'Your spot' ? 'where you are' : place.name, its = where + (where.endsWith('s') ? '’' : '’s');
+  $('#status').textContent = own.length ? `Set to ${own.join(', ')}.` : reached === false ? `${place.name}, ${clock()}.` : `Live from ${where}, ${clock()}.`;
+  $('#sofar').textContent = own.length ? `That is your choice of scene. Pick Now under Change place to go back to the live one.` : reached === false ? `The live weather could not be reached, so this is a fair sky with the real sun and moon.` : live.name ? `${live.temp}°C and ${live.name} there, so it is here too. The sun, moon and season behind this page are real as well.` : `Fetching the weather.`; $('.dot').classList.toggle('off', !!own.length || reached === false);
   for (const f of $$('fieldset')) $$('button', f).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === pick[f.dataset.set]));
 }
 function sunNear(d, want) {                              // where the sun stands at that time of day, here, today
@@ -52,9 +62,9 @@ $$('fieldset button').forEach(b => b.addEventListener('click', () => { const k =
 const lookUp = () => starship().then(s => { ship = s; const wait = s.next - Date.now(), go = () => { if (pick.up === 'live' && world) { world.launch(calm.matches); speak('That’s a real one. Starship just left Texas.'); } setTimeout(lookUp, 9e5); };      // the page keeps the real countdown
   if (Date.now() - s.since < 18e4) go(); else if (wait > 0 && wait < 864e5) setTimeout(go, wait); apply(); }).catch(() => {});
 setTimeout(lookUp, 2500);
-const tune = $('#tune'), here = $('#here'), drawer = on => { tune.classList.toggle('open', on); tune.inert = !on; here.setAttribute('aria-expanded', on); };
-here.addEventListener('click', () => { drawer(tune.inert); if (!tune.inert && innerWidth >= 900) $('#city').focus({ preventScroll: true }); });
-addEventListener('pointerdown', e => { if (!tune.inert && !tune.contains(e.target) && !here.contains(e.target)) drawer(false); });
+const tune = $('#tune'), here = $('#here'), here2 = $('#here2'), drawer = on => { tune.classList.toggle('open', on); tune.inert = !on; here.setAttribute('aria-expanded', on); };
+for (const h of [here, here2]) h.addEventListener('click', () => { drawer(tune.inert); if (!tune.inert && innerWidth >= 900) $('#city').focus({ preventScroll: true }); });
+addEventListener('pointerdown', e => { if (!tune.inert && !tune.contains(e.target) && !here.contains(e.target) && !here2.contains(e.target)) drawer(false); });
 
 // ---------- the wizard ----------
 const hello = () => { const h = pick.time === 'live' ? hour() : { sunrise: 7, day: 14, sunset: 19, night: 22 }[pick.time]; return h < 5 ? 'Still up?' : h < 12 ? 'Morning!' : h < 18 ? 'Afternoon!' : 'Evening!'; };
@@ -68,7 +78,7 @@ const lines = {
   here: () => { const k = info.sky; return info.yule ? 'Merry Christmas! Keep an eye on the sky.' : info.party ? 'Happy New Year! Mind the bangs.' : info.bow ? 'Rainbow! Turn round and there’s the sun. Always.' : info.wolf ? 'Full moon. That wasn’t me howling.' : info.g.flood > .6 ? 'The river’s over the fields. If that’s you, stay safe out there.' : info.g.flood > .1 ? 'River’s creeping up. Boots by the door.' : info.deep > .4 ? 'Snow’s up to my knees. Mind you, I’m short.' : info.g.frost > .5 ? 'Hard frost. My beard crunches.' : info.lying ? 'Only a dusting. Still counts.' : info.night > .5 && info.orbit && k.cover < .75 ? 'See the steady light crossing over? That’s Starship.' : info.shower && k.cover < .75 ? `The ${info.shower.name} are about tonight. Keep looking up.` : k.storm ? 'Rough out there. Not a sailing day.' : k.sea > .6 ? 'Blowing a bit. Hats are at risk.' : k.flakes ? 'It’s snowing. Mind your boots.' : k.rain ? 'It’s raining, so I’ll keep this short.' : k.fog > .6 ? 'Foggy. I’m the one in the red hat.' : info.night > .5 ? (Math.abs(place.lat) > 58 && k.cover < .6 ? 'Look up! You get the lights where you are.' : info.m.alt > 3 ? `The moon’s ${lit()}% lit tonight. That’s the real one.` : 'No moon up yet. The real one’s below the horizon.') : { winter: 'Snow’s on the tops. Wrap up.', spring: 'Everything’s growing again.', summer: 'Proper wheat weather, this.', autumn: 'The woods are showing off.' }[info.s]; },
 };
 const chat = [
-  [() => `${hello()} Edward’s busy, so you get me.`, () => !info.out && world && ('autumn spring'.includes(world.season) || info.g.flood > .5) ? info.night > .5 ? 'Farmer’s gone in for his supper. I’ve got my light.' : info.g.flood > .5 ? 'Farmer’s swapped the tractor for a boat.' : 'Farmer’s gone in. Sensible man.' : ({ autumn: '@Hello! Can’t stop, got a field to cut.', spring: '@Hello there! Wheat goes in today.' }[info.s] ?? lines.here()), () => lines.here(), () => 'Scroll on. I’ll walk you round.', () => 'Bottom right, you can pick your own weather.'],
+  [() => `${hello()} Edward’s busy, so you get me.`, () => !info.out && world && ('autumn spring'.includes(world.season) || info.g.flood > .5) ? info.night > .5 ? 'Farmer’s gone in for his supper. I’ve got my light.' : info.g.flood > .5 ? 'Farmer’s swapped the tractor for a boat.' : 'Farmer’s gone in. Sensible man.' : ({ autumn: '@Hello! Can’t stop, got a field to cut.', spring: '@Hello there! Wheat goes in today.' }[info.s] ?? lines.here()), () => lines.here(), () => 'Pick a place below. I’ll walk you round.', () => 'You can pick your own weather down there.'],
   [() => 'Best tree in the valley, this.', () => 'Edward would rather be under the water than looking at it.', () => lines.here()],
   [() => 'Stew’s nearly done. Have a read while you wait.', () => 'One bot, simmered overnight. Season to taste.', () => 'The poker bot never helps with the washing up.', () => ({ winter: 'Don’t mind the reindeer. They’re after the stew.', spring: 'Snow’s melting. Mud next.', summer: 'Only the tops keep their snow in summer. Listen to those bees.', autumn: 'First snow’s creeping down. Good stew weather.' }[info.s])],
   [() => 'Made it! See the caravan, way down there?', () => 'Cold this side, desert that side. That’s a caravan, heading for the towns.', () => 'Thin air up here. Tight spreads, though.', () => 'My knees are 400 years old, you know.'],
@@ -94,7 +104,7 @@ function puff() {                                          // a cloud made of ov
 }
 function wizard(dt, k, still) {
   if (k !== stop) { stop = k; turn = 0; words = ''; wait = .35; }
-  if (!still || !world || innerWidth < 900 && dim < .5) { bubble.style.opacity = 0; bubble.style.visibility = 'hidden'; return; }
+  if (!still || !world || !roaming) { bubble.style.opacity = 0; bubble.style.visibility = 'hidden'; return; }
   if (who && !info.out) { who = ''; wait = 0; }
   wait -= dt; if (wait <= 0) { if (words) turn++; speak(chat[stop][turn % chat[stop].length]); }
   if (!words) { bubble.style.visibility = 'hidden'; return; } if (shown < words.length) { shown = Math.min(words.length, shown + dt * 38); paintWords(); }
@@ -102,35 +112,34 @@ function wizard(dt, k, still) {
   bubble.style.transform = `translate(${Math.round(x)}px,${Math.round(p.y - bubble.offsetHeight - 12 * world.unit() - 4)}px)`; tail = clamp(p.x - x, 24, w - 24); bubble.style.opacity = 1; bubble.style.visibility = 'visible';
 }
 
-// ---------- scrolling is the journey ----------
-const stops = $$('[data-scene]'), first = $('.first'), arts = $$('[data-art]').map(c => ({ c, t: 0, done: false, on: false }));
+// ---------- the scenery moves on as you read, and the tour shows it with nothing in the way ----------
+const arts = $$('[data-art]').map(c => ({ c, t: 6, done: false, on: false })); let nth = 0, held = -2.5, over = null, mover = null;   // one card moves at a time, top to bottom, so the eye is led down the list
+arts.forEach(a => { const card = a.c.closest('.card'); card.addEventListener('pointerenter', () => over = a); card.addEventListener('pointerleave', () => { if (over === a) over = null; }); });
 const see = new IntersectionObserver(es => es.forEach(e => { arts.find(a => a.c === e.target).on = e.isIntersecting; })); arts.forEach(a => see.observe(a.c));
-let last = 0, eased = null;
-function journey() { const H = innerHeight; for (let i = stops.length - 1; i > 0; i--) { const top = stops[i].getBoundingClientRect().top, t = i === 1 ? clamp((H * 2 - top) / (H * 1.7)) : i > 3 ? clamp((H * 1.45 - top) / (H * 1.32)) : clamp((H * 1.08 - top) / (H * .92)); if (t > 0) return i - 1 + t; } return 0; }
-let dim = 1; const bye = $('#hello .plate');
-const pages = $$('.place .col').map(c => [c.children[1], c.lastElementChild, c.closest('#hello, #about')]);
-function reading() {                                       // how much of the view is words right now
-  const H = innerHeight, phone = innerWidth < 900; let k = clamp(1 - eased / .25) * (phone ? .6 : .72), low = 1;
-  for (const [a, z, open] of pages) { const t = a.getBoundingClientRect().top, b = z.getBoundingClientRect().bottom, n = clamp((H * (phone ? 1.06 : .95) - t) / (H * .3)) * clamp((b - H * .06) / (H * .22)) * (open ? .8 : 1); if (n > k) { k = n; low = open ? 1 : 0; } }
-  dim += (low - dim) * .12; return k; }
+let last = 0, eased = null, roaming = false, spot = 0;
+const secs = ['maths', 'work', 'hello'].map(id => $('#' + id));
+function journey() {                                       // valley behind the projects, past the lake to the camp for the maths, over the summit to the market, then the harbour
+  if (roaming) return spot; const H = innerHeight, [m, w, h] = secs.map(e => e.getBoundingClientRect().top), left = document.documentElement.scrollHeight - H - scrollY, go = (top, a, b) => clamp((H * a - top) / (H * (a - b)));
+  return 2 * go(m, .85, .1) + go(w, .9, .45) + go(w, .4, -.1) + Math.max(go(h, .95, .45), clamp(1 - left / (H * .25))); }
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (ms - last) / 1000); if (dt < 1 / 75 || document.hidden) return; last = ms;
-  const goal = journey(); eased = eased === null || calm.matches || Math.abs(goal - eased) > 1.5 ? goal : eased + (goal - eased) * (1 - Math.exp(-dt * 8)); if (Math.abs(goal - eased) < .001) eased = goal;
-  const i = Math.min(stops.length - 2, Math.floor(eased)), t = calm.matches ? Math.round(eased - i) : eased - i, A = +stops[i].dataset.scene, B = +stops[i + 1].dataset.scene;
-  if (world) { A === B ? world.go(A, A, 0) : world.go(A, B, t); world.step(dt, calm.matches); }
-  reading(); const v = clamp(1 - eased / .2); first.style.opacity = v; first.style.visibility = v < .02 ? 'hidden' : 'visible'; first.style.transform = calm.matches ? '' : `translateY(${(1 - v) * -24}px)`;
-  bye.style.opacity = clamp((eased - 4.84) / .12); bye.style.pointerEvents = eased > 4.9 ? '' : 'none'; hike(eased); const k = Math.round(eased), scene = k; wizard(dt, scene, A === B || Math.abs(eased - k) < .06);
-  for (const a of arts) if (a.on && !(calm.matches && a.done)) { a.t += dt; if (Math.floor(a.t * 12) !== Math.floor((a.t - dt) * 12) || !a.done) { drawArt(a.c, calm.matches ? 6 : a.t); a.done = true; } }
+  if (world !== plain && ++seen > 20) { slow += ((dt > .075) - slow) * .04; if (small && slow > .6) fallBack('too slow here'); }      // under about 13 frames a second for a couple of seconds: go back to the painted places
+  const goal = journey(), pull = roaming ? 2.6 : 7; eased = eased === null || calm.matches ? goal : eased + (goal - eased) * (1 - Math.exp(-dt * pull)); if (Math.abs(goal - eased) < .002) eased = goal;
+  const A = Math.min(4, Math.floor(eased)), t = calm.matches ? Math.round(eased - A) : eased - A; world.go(A, A + 1, t); world.step(dt, calm.matches);
+  if (roaming) hike(eased); const k = Math.round(eased); wizard(dt, k, roaming && Math.abs(eased - k) < .03);
+  const shown = arts.filter(a => a.on); if ((held += dt) > 4) { held = 0; nth++; } const lead = over ?? (held >= 0 ? shown[nth % shown.length] : null);
+  for (const a of shown) if (!a.done || (a === lead && !calm.matches)) { if (a === lead) { if (mover !== a) { mover = a; if (a.c.dataset.art === 'tails') a.t = 0; } a.t += dt; } if (Math.floor(a.t * 12) !== Math.floor((a.t - dt) * 12) || !a.done) { drawArt(a.c, a.t); a.done = true; } }
 }
 goTo(place); if (ask.get('city')) findCity(ask.get('city')).then(c => c && goTo({ ...c })).catch(() => {}); setInterval(apply, 20000); setInterval(() => goTo(place), 9e5); requestAnimationFrame(frame);
 
-const links = $$('.trail a');
-const trail = $('.trail'), hat = $('.hiker'), stopsX = () => links.map(l => l.offsetLeft + l.offsetWidth / 2 + 0 - 9); let xs = stopsX(); const land = $('.land'), relief = () => { xs = stopsX(); drawTrail(land, xs.map(x => x + 9), info.s); }; new ResizeObserver(relief).observe(trail); document.fonts?.ready.then(relief); dressTrail = relief; relief();
-function hike(v) { const all = [Math.max(3, xs[0] - 36), ...xs], i = Math.min(all.length - 2, Math.floor(v)), t = v - i; const x = all[i] + (all[i + 1] - all[i]) * t, hop = calm.matches || t === 0 ? 0 : 2 * Math.abs(Math.sin(t * Math.PI * 7)); hat.style.transform = `translate(${x.toFixed(1)}px, ${(-ground(x + 9) - hop).toFixed(1)}px)`; root.classList.toggle('at-start', v < .15); }
-setInterval(() => { const mid = innerHeight * .5; let id = ''; for (const s of stops) if (s.getBoundingClientRect().top < mid) id = s.id; links.forEach(l => l.hash === '#' + id ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')); }, 250);
-const rise = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rise.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }); $$('.reveal').forEach(e => rise.observe(e));
-
-const panel = $('#panel'), toggle = $('.toggle'); $$('li', panel).forEach((l, i) => l.style.setProperty('--i', i));
-const open = on => { panel.classList.toggle('open', on); panel.inert = !on; toggle.setAttribute('aria-expanded', on); toggle.setAttribute('aria-label', on ? 'Close menu' : 'Open menu'); document.body.style.overflow = on ? 'hidden' : ''; };
-toggle.addEventListener('click', () => open(!panel.classList.contains('open'))); $$('a', panel).forEach(a => a.addEventListener('click', () => open(false)));
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (panel.classList.contains('open')) { open(false); toggle.focus(); } else if (!tune.inert) { drawer(false); here.focus(); } });
+const page = $('#page'), tour = $('#tour'), steps = $$('[data-go]'), trail = $('.trail'), hat = $('.hiker'), land = $('.land'), middle = () => steps.map(b => { const li = b.parentElement; return li.offsetLeft + li.offsetWidth / 2; }); let xs = [];
+const relief = () => { xs = middle(); if (xs[1]) drawTrail(land, xs.slice(1), info.s); }; new ResizeObserver(relief).observe(trail); document.fonts?.ready.then(relief); dressTrail = relief;
+function hike(v) { if (!xs[1]) return; const i = Math.min(4, Math.floor(v)), t = v - i, x = xs[i] + (xs[i + 1] - xs[i]) * t - 9, hop = calm.matches || t === 0 ? 0 : 2 * Math.abs(Math.sin(t * Math.PI * 7)); hat.style.transform = `translate(${x.toFixed(1)}px, ${(-ground(x + 9) - hop).toFixed(1)}px)`; }
+const visit = n => { spot = clamp(n, 0, 5); steps.forEach((b, i) => i === spot ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); };
+function explore(on) { if (on === roaming) return; roaming = on; root.classList.toggle('roaming', on); page.inert = on; tour.inert = !on; drawer(false); if (on) { visit(Math.round(eased)); relief(); wait = .6; words = ''; $('#back').focus({ preventScroll: true }); } else $('#roam').focus({ preventScroll: true }); }
+$('#roam').addEventListener('click', () => explore(true)); $('#roam2').addEventListener('click', () => explore(true)); $('#back').addEventListener('click', () => explore(false)); steps.forEach((b, i) => b.addEventListener('click', () => visit(i)));
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (!tune.inert) { drawer(false); (roaming ? here2 : here).focus(); } else if (roaming) explore(false); } else if (roaming && tune.inert && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) visit(spot + (e.key === 'ArrowRight' ? 1 : -1)); });
+let turned = 0; addEventListener('wheel', e => { if (!roaming || !tune.inert || performance.now() - turned < 700 || Math.abs(e.deltaY) < 8) return; turned = performance.now(); visit(spot + Math.sign(e.deltaY)); }, { passive: true });
+const links = $$('.side nav a'), marks = links.map(l => $(l.hash)); setInterval(() => { let k = 0; marks.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .45) k = i; }); if (document.documentElement.scrollHeight - innerHeight - scrollY < 8) k = marks.length - 1; links.forEach((l, i) => i === k ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')); }, 250);
+$$('.more').forEach(b => { const card = b.parentElement, flip = () => { const on = card.classList.toggle('open'); b.setAttribute('aria-expanded', on); b.textContent = on ? 'Less' : 'More'; }; b.setAttribute('aria-label', `More about ${$('h3', card).textContent}`); card.addEventListener('click', e => { if (innerWidth <= 700 && !e.target.closest('a')) flip(); }); });
+if (ask.has('explore')) explore(true); maths();

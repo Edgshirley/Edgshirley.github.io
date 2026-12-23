@@ -44,7 +44,7 @@ const TINT = {
   night: ([r, g, b]) => { const l = r * .3 + g * .59 + b * .11; return [(r * .6 + l * .4) * .26 + 3, (g * .6 + l * .4) * .4 + 6, (b * .5 + l * .5) * .6 + 16]; },
 };
 export const TIMES = ['sunrise', 'day', 'sunset', 'night'];
-function palette(time, season) {
+export function palette(time, season) {
   return PALS[time + season] ??= (() => { const out = new Float32Array(16 * ROWS * 3), ramps = [...DAY, ...BROAD[season], DAY[5], SAND, LIME];
     for (let r = 0; r < ROWS; r++) { const own = SPECIAL[time]?.[r], cs = (own ?? SEASON[season][r] ?? ramps[r]).split(' ').map(hex).map(own ? c => c : TINT[time]);
       for (let i = 0; i < 16; i++) out.set(cs[Math.min(i, cs.length - 1)], (r * 16 + i) * 3); }
@@ -303,14 +303,17 @@ void main(){ vec2 q = vec2(gl_FragCoord.x, height - gl_FragCoord.y) / size; vec4
     c = mix(puff, c, max(fog * .4, calm.z * (1. - smoothstep(calm.x, calm.x + calm.w, q.x)) * (1. - smoothstep(calm.y, calm.y + 40., q.y)))); }
   o = vec4(c, 1.); }`;
 
-const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t);
+export const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t);
 // where the camera stands in each picture [wide screen, phone], and where the wizard's hat is
-const VIEW = [[.545, .16], [.4, .575], [.56, .69], [.375, .66], [.573, .74], [.505, .555]], HEAD = [[229, 294], [534, 274], [630, 284], [699, 258], [630, 314], [594, 284]];
+export const VIEW = [[.545, .16], [.4, .575], [.56, .69], [.375, .66], [.573, .74], [.505, .555]], HEAD = [[229, 294], [534, 274], [630, 284], [699, 258], [630, 314], [594, 284]];
 // what to zoom in on: [spot in this picture, the same spot in the next one, how much closer]
-const WAY = [[[507, 322], [629, 272], 2.81], [[500, 172], [540, 224], 3.4], [[605, 122], [540, 210], 3.4], [[518, 294], [560, 262], 8], [[554, 238], [664, 268], 12]];
+export const words = [312, 335], WAY = [[[507, 322], [629, 272], 2.81], [[500, 172], [540, 224], 3.4], [[605, 122], [540, 210], 3.4], [[518, 294], [560, 262], 8], [[554, 238], [664, 268], 12]];
 
-export async function createWorld(canvas, season, words = [312, 335]) {
+// things that hardly ever happen. The everyday program leaves them out, which makes it far smaller and quicker, and the whole one is only built on a day that needs it
+const RARE = ['flood', 'frost', 'ice', 'deep', 'row', 'meteors', 'orbit', 'climb', 'dust', 'aurora', 'bow', 'wolf', 'party', 'storm'];
+const LEAN = FRAG.replace(/uniform float ([^;]+);/, (_, list) => `uniform float ${list.split(',').map(n => n.trim()).filter(n => !RARE.includes(n)).join(', ')}; const float ${RARE.map(n => `${n} = ${n === 'climb' ? '-1.' : '0.'}`).join(', ')};`);
+export async function createWorld(canvas, season) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false }); if (!gl) return null;
   const get = n => load(`assets/${n}.png`), pair = n => Promise.all([get(n + '-map'), get(n + '-snow')]), dressed = t => Promise.all([pair('valley-' + t), pair(t === 'winter' ? 'willow-bare' : 'willow')]);
   const [[v0, v1], camp, summit, market, harbour, ship, cl, sp] = await Promise.all([dressed(season), pair('camp'), pair('summit'), pair('market'), pair('harbour'), pair('ship'), get('clouds'), get('sprites')]), all = [v0, v1, camp, summit, market, harbour, ship];
@@ -318,7 +321,7 @@ export async function createWorld(canvas, season, words = [312, 335]) {
     for (const [type, src] of [[gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'], [gl.FRAGMENT_SHADER, frag]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); parts.push(s); }
     gl.linkProgram(prog); return async () => { if (later) while (!gl.isContextLost() && !gl.getProgramParameter(prog, later.COMPLETION_STATUS_KHR)) await new Promise(ok => setTimeout(ok, 30));
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(parts.map(s => gl.getShaderInfoLog(s)).join() || gl.getProgramInfoLog(prog)); const U = {}; return { prog, u: n => U[n] ??= gl.getUniformLocation(prog, n) }; }; };
-  const [main, sharp] = await Promise.all([build(FRAG), build(SHARP)].map(f => f())), u = main.u, one = (n, v) => gl.uniform1f(u(n), v); gl.useProgram(main.prog);
+  const sharp = await build(SHARP)(), lean = await build(LEAN)(); let main = lean, whole = null; const u = n => main.u(n), one = (n, v) => gl.uniform1f(u(n), v); gl.useProgram(main.prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   const tex = (unit, name, kind, up) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(kind, gl.createTexture());
@@ -330,6 +333,9 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   gl.useProgram(sharp.prog); [['art', 5], ['pal', 2], ['clouds', 3]].forEach(([n, i]) => gl.uniform1i(sharp.u(n), i)); gl.useProgram(main.prog);
   tex(2, 'pal', T2, () => gl.texImage2D(T2, 0, gl.RGBA, 16, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)); gl.activeTexture(gl.TEXTURE2);
 
+  const unusual = () => st.climb >= 0 || RARE.some(k => want[k] > 0 || now[k] > .01);
+  function choose() { if (!unusual()) { main = lean; return; } if (whole?.prog) { main = whole; return; } if (whole) return; whole = {};      // carry on with the everyday one until the whole one is ready
+    build(FRAG)().then(p => { gl.useProgram(p.prog); [['maps', 0], ['snows', 1], ['pal', 2], ['clouds', 3], ['sprites', 4]].forEach(([n, i]) => gl.uniform1i(p.u(n), i)); whole = p; }).catch(e => { console.warn(e); }); }
   // everything below eases towards whatever the page last asked for
   const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0, farm: 1, bow: 0, wolf: 0, yule: 0, party: 0, dust: 0, flood: 0, frost: 0, ice: 0, deep: 0, row: 0, meteors: 0, orbit: 0 }, want = { ...now }, keys = Object.keys(now);
   let asked = season, cols = null, moon = { on: 0, x: .8, y: .2, turn: 0, sun: [0, 0, 1] }, sunny = { x: .8, y: .5 }, first = true; const bytes = new Uint8Array(16 * ROWS * 4);
@@ -350,22 +356,22 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   }
   const org = k => Math.round(clamp(160 + 640 * VIEW[k][st.phone] - st.vw / 2, 0, 960 - st.vw));
   function draw(all) {
-    if (all) { gl.useProgram(main.prog); gl.bindFramebuffer(gl.FRAMEBUFFER, stage); gl.viewport(0, 0, st.vw, st.vh); paintArt(); }
+    if (all) { gl.bindFramebuffer(gl.FRAMEBUFFER, stage); gl.viewport(0, 0, st.vw, st.vh); paintArt(); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(sharp.prog); gl.viewport(0, 0, st.vw * st.n, st.vh * st.n); const s = sharp.u;
     gl.uniform2f(s('view'), st.vw, st.vh); gl.uniform1f(s('slip'), st.slip); gl.uniform1f(s('size'), st.n); st.phone ? gl.uniform4f(s('calm'), st.vw * .9, 190 / st.css, .6, 9) : gl.uniform4f(s('calm'), st.vw * .28, 300 / st.css, 1, st.vw * .2); gl.uniform1f(s('night'), now.night); gl.uniform3f(s('moon'), Math.floor(st.vw * moon.x), Math.floor((st.vh - 150) * moon.y), moon.on * (moon.lit ?? .5)); gl.uniform1f(s('height'), st.vh * st.n); gl.uniform1f(s('cover'), now.cover); gl.uniform1f(s('fog'), now.fog); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function paintArt() {
+  function paintArt() { choose(); gl.useProgram(main.prog);
     const top = 360 - st.vh, glide = st.A !== st.B, way = WAY[st.A] ?? WAY[0], a = glide ? Math.round(org(st.A) + (org(st.B) - org(st.A)) * st.blend) : org(st.A);
     gl.uniform2f(u('view'), st.vw, st.vh); gl.uniform2f(u('orgA'), a, top); gl.uniform2f(u('orgB'), org(st.B), top); one('time', st.t); one('blend', st.blend); gl.uniform1i(u('A'), st.A); gl.uniform1i(u('B'), st.B);
     keys.forEach(k => k === 'dawn' || one(k, now[k])); one('drift', st.drift); one('climb', st.climb); gl.uniform2f(u('radiant'), st.vw * source[0], (st.vh - 150) * source[1]); gl.uniform2f(u('H'), ...way[0]); gl.uniform2f(u('C'), ...way[1]); one('K', way[2]); one('work', { autumn: 1, spring: 2 }[season] ?? 0); one('moonOn', moon.on); one('moonTurn', moon.turn); gl.uniform3f(u('sunDir'), ...moon.sun); gl.uniform2f(u('sunAt'), Math.floor(st.vw * sunny.x), Math.floor((st.vh - 150) * sunny.y)); gl.uniform2f(u('moon'), Math.floor(st.vw * moon.x), Math.floor((st.vh - 150) * moon.y));
     const b = []; for (let i = 0; i < 7; i++) { const row = [0, 1, 1, 2, 2, 3, 3][i], side = i % 2 ? -1 : 1; b.push(((st.t * 6 + 260) % (st.vw + 160)) - 60 - row * 9, st.vh - 360 + 84 + side * row * 5 + Math.sin(st.t * .5) * 6); }
     gl.uniform2fv(u('birds'), b); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const api = { fit, draw, state: st,
+  const api = { fit, draw, state: st, lost: () => gl.isContextLost(), quit() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     set(w) { if (w.season && w.season !== asked) { const t = asked = w.season; dressed(t).then(two => { if (asked !== t) return; for (const [u, j] of [[0, 0], [1, 1]]) { gl.activeTexture(gl.TEXTURE0 + u); two.forEach((p, i) => gl.texSubImage3D(TA, 0, 0, 0, i, 960, 360, 1, gl.RGBA, gl.UNSIGNED_BYTE, p[j])); } gl.activeTexture(gl.TEXTURE2); season = t; first = true; }).catch(() => { asked = season; }); } if (w.moon) moon = w.moon; if (w.sun) sunny = w.sun; if (w.source) source = w.source; for (const k of keys) if (w[k] !== undefined) want[k] = w[k]; },
     go(A, B, blend) { st.A = A; st.B = B; st.blend = ease(blend); }, get season() { return season; },
     unit() { return st.css; }, head(k, who) { const h = who ? season === 'autumn' ? [544, 332] : [418 + st.t * 3 % 260, 332] : HEAD[k]; return { x: (h[0] - org(k)) * st.css, y: (h[1] - 360 + st.vh) * st.css }; },         // where the wizard is on screen
     launch(still) { st.climb = still ? 12 : 0; },
     step(dt, calm) { if (!calm) { st.t += dt; if (st.climb >= 0 && (st.climb += dt) > 72) st.climb = -1; st.slip = (st.slip + dt * (1.6 + now.wind * 3)) % 9600; st.drift += dt * (now.wind + (st.B === 3 ? .5 : 0)); } const k = first || calm ? 1 : 1 - Math.exp(-dt * 2.4); for (const n of keys) now[n] += (want[n] - now[n]) * k; recolour(k); first = false; st.odd ^= 1; draw(!st.phone || st.odd || st.blend > 0 && st.blend < 1); } };
-  new ResizeObserver(fit).observe(canvas.parentElement); fit(); return api;
+  new ResizeObserver(() => gl.isContextLost() || fit()).observe(canvas.parentElement); fit(); return api;
 }
