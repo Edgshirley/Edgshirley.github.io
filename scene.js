@@ -54,7 +54,7 @@ function palette(time, season) {
 const FRAG = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform sampler2DArray maps, snows; uniform sampler2D pal, sprites; uniform vec2 view, orgA, orgB, birds[7], moon, sunAt, H, C;
-uniform float time, blend, night, dusk, snowy, alp, cover, rain, flakes, fog, wind, drift, moonTurn, moonOn, warm, work, K, aurora, sea, storm, farm, bow, wolf, yule, party, dust; uniform int A, B; uniform vec3 sunDir; out vec4 o;
+uniform float time, blend, night, dusk, snowy, alp, cover, rain, flakes, fog, wind, drift, moonTurn, moonOn, warm, work, K, aurora, sea, storm, farm, bow, wolf, yule, party, dust, flood, frost, ice, deep, row, meteors, orbit, climb; uniform vec2 radiant; uniform int A, B; uniform vec3 sunDir; out vec4 o;
 float hash(vec2 v){ return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 v){ vec2 i = floor(v), f = fract(v); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -81,18 +81,31 @@ bool shipAt(ivec2 p, out ivec3 d){                 // the dhow lives on its own 
   if (b.x < 0 || b.y < 0 || b.x > 959 || b.y > 359) return false;
   for (int j = -2; j <= 2; j++) { ivec3 e = at(6, b + ivec2(j, 0)); if (e.g == 4 && sway(5, b, e) == -j) { d = e; return true; } }
   d = at(6, b); return d.r > 0 && d.g != 4; }
+float bank(int k, ivec2 p){ vec2 e = k == 0 ? (vec2(p) - vec2(494., 320.)) / vec2(162., p.y < 320 ? 16. : 15.) : (vec2(p) - vec2(590., 288.)) / vec2(p.x < 590 ? 452. : 520., p.y < 288 ? 43. : 48.); return length(e); }
+float land(int k, ivec2 p){ vec2 v = vec2(p); float n = noise(vec2(v.x * .011, v.y * .075)) * .6 + noise(vec2(v.x * .031 + 9., v.y * .2)) * .4; return bank(k, p) + (n - .5) * (k == 0 ? 1.5 : .5); }
+bool drowned(int k, ivec2 p, ivec3 d){       // low ground goes first; the knoll, trees and rushes stay standing
+  if (flood < .02 || k > 1 || d.g == 1) return false; int r = d.r / 16; if (!(d.g == 0 || d.g == 3) || !(r == 7 || r == 14 || (r == 6 && (d.g == 3 || k == 1)) || (r == 5 && d.g == 0))) return false;
+  if (k == 1 && p.x > 545 && p.x < 722 && p.y > 230 && p.y < 285) return false;       // the willow's island stays an island
+  if (k == 0 ? p.y < 262 || float(p.y) > 303. + 84. * pow(max(0., float(p.x) - 200.) / 150., 1.7) : p.y < 222 || p.y > 342) return false;
+  return land(k, p) < 1. + flood * (k == 0 ? 3.1 : .62) + (hash(vec2(p)) - .5) * .05; }
+ivec3 still(int k, ivec2 p){                  // flood water lies flat and holds the sky, with the trees upside down in it
+  int wob = int(floor(sin(float(p.y) * 1.1 + time * 1.3) * (.6 + sea * 2.) + .5)); ivec2 q = p + ivec2(wob, 0);
+  for (int n = 1; n < 17; n++) { ivec3 e = at(k, q - ivec2(0, n)); if (e.g == 8 || e.g == 9 || e.g == 2 || (k == 1 && e.g == 0 && e.r / 16 == 6)) { ivec3 m = at(k, q - ivec2(0, n * 2)); return m.g == 8 || m.g == 9 || m.g == 2 ? ivec3(128 + 1 + (m.r % 16) / 4, 1, 0) : ivec3(128 + 4, 1, 0); } if (e.g == 1) break; }
+  float v = float(p.y - 262) / 98.; int st = 5 - int(floor(v * 2.2 + (noise(vec2(float(p.x) * .02, float(p.y) * .35)) - .5) * 1.6 + .5)); if (noise(vec2(float(p.x) * .05 + float(p.y) * 5.3 + time * .3, float(p.y) * .9)) > .87 - sea * .2) st = 6; if (rain > 0. && hash(vec2(p) + floor(time * 9.)) > 1. - rain * .03) st = 7; return ivec3(128 + clamp(st, 2, 7), 1, 0); }
 ivec3 scene(int k, ivec2 p, out ivec2 src){
   src = p; if (p.y < 0) return ivec3(0);
   ivec3 own = at(k, p), hit = own; bool found = false;
   for (int j = -3; j <= 3; j++) { ivec2 q = p + ivec2(j, 0); ivec3 d = at(k, q);
-    if (d.g >= 2 && d.g <= 4 && sway(k, q, d) == -j) { hit = d; src = q; found = true; } }
+    if (d.g >= 2 && d.g <= 4 && sway(k, q, d) == -j && !(d.g == 3 && drowned(k, q, d))) { hit = d; src = q; found = true; } }
   if (found) return hit;
+  if (drowned(k, p, own) || (own.g == 1 && k < 2 && flood > .3 && (k == 0 || land(1, p) > .84))) return still(k, p);
   if (k == 5 && own.g != 13 && p.x > 450 && p.x < 880) { ivec3 d; float line = 324. - lift(float(p.x)); bool wet = float(p.y) > line && own.g == 1;
     if (!wet && shipAt(p, d)) return d;
     if (wet) { float gap = float(p.y) - line; int m = int(2. * line - float(p.y)); m += int(sin(float(p.y) * 1.3 + time * 2.) * (1. + sea)); ivec3 o = ocean(p, own); if (shipAt(ivec2(p.x, int(line) - 1), d) && d.r > 0) { if (gap < 1. + sea * 2.4 && noise(vec2(float(p.x) * .16 + time * .8, time * .6)) > .56 - sea * .5) return ivec3(128 + (sea > .4 ? 7 : 6), 1, 0); }
       if (sea < .7 && shipAt(ivec2(p.x + int(sin(float(p.y) * .9 + time * 1.6) * 2.), m), d) && noise(vec2(float(p.x) * .06 + float(p.y) * 3., float(p.y) * .7 + time)) < .62 - sea * .4) { int rr = d.r / 16; return ivec3(rr == 13 ? 128 + 5 : rr == 6 ? 128 + 1 : 128 + 2, 1, 0); } return o; } }
   if (k == 1) { int bob = int(floor(sin(time * 1.2) * .9 + .5)); ivec3 up = at(k, p - ivec2(0, bob));
     if (up.g == 7) return up; if (own.g == 7) return at(k, p + ivec2(0, 24)); }
+  if (own.g == 1 && k < 2 && ice > .01 && bank(k, p) + (noise(vec2(p) * vec2(.05, .16)) - .5) * .35 > 1.04 - ice * .8) { float v = noise(vec2(float(p.x) * .018, float(p.y) * .11)), crack = abs(noise(vec2(float(p.x) * .035 + 3., float(p.y) * .16)) - .5); return ivec3(48 + (crack < .012 ? 0 : v > .6 ? 2 : 1), 15, 0); }
   if (own.g == 1) { float d = max(0., float(p.y - (k == 1 ? 236 : k == 0 ? 304 : k == 3 ? 196 : k == 4 ? 230 : 214)) / 100.), wild = 1. + sea * 1.5;
     if (k < 5) { int s = int(floor((sin(float(p.y) * .83 + time * 1.5 * wild) * (.5 + d * 2.) + sin(float(p.y) * .31 - time * .9 * wild) * d * 1.6) * wild + .5));
       ivec3 w = at(k, p + ivec2(s, 0)); if (w.g == 1) own = w;
@@ -147,6 +160,22 @@ void visitors(vec2 q, inout vec3 c){
       vec2 e = q - floor(o) - vec2(0., t * t * 9.); float a = atan(e.y, e.x) / 6.2832 * 22., l = length(e), sp = hash(vec2(floor(a + .5) + 22. * step(a + .5, 0.), n)), R = (26. + 16. * hash(vec2(n, 5.))) * (1. - exp(-t * 3.2)) * (.72 + .28 * sp), pick = hash(vec2(n, 6.)); vec3 hue = pick < .25 ? vec3(1., .78, .36) : pick < .5 ? vec3(1., .42, .46) : pick < .75 ? vec3(.45, .9, .82) : vec3(.78, .66, 1.);
       float fade = smoothstep(2.1, .7, t); if (l < R + 1. && l > R * .45 && abs(fract(a + .5) - .5) * l / 22. * 6.2832 < .75) c = mix(c, l > R - 2. ? vec3(1., .97, .88) : hue, fade * smoothstep(R * .4, R, l)); c += hue * .16 * fade * exp(-l / 38.) * exp(-t * 2.); } }
 float fbm3(vec2 v){ return noise(v) * .55 + noise(v * 2.1 + 7.) * .3 + noise(v * 4.3 + 3.) * .15; }
+// a launch, seen from the next valley over: up, over, staging, and the booster coming home while the ship carries on
+vec2 path(float h){ return vec2(view.x * (view.x < 500. ? .5 : .66) + 150. * pow(h, 2.1), view.y - 190. - h * (view.y - 212.)); }
+float puff(float a, ivec2 px){ return floor(clamp(a, 0., 1.) * 5. + bayer(px) * .98) / 5.; }
+void starship(ivec2 px, float dark, inout vec3 c){
+  if (climb < 0.) return; vec2 q = vec2(px); float T = 21., h = pow(min(climb, T) / T, 1.55), lowSun = clamp(dusk * 1.3, 0., 1.), over = smoothstep(T, T - 3., climb); vec2 at = path(h), ahead = normalize(path(h + .01) - at), side = vec2(-ahead.y, ahead.x);
+  float up = (view.y - 190. - q.y) / (view.y - 212.); vec3 white = mix(mix(vec3(.97, .97, .98), vec3(1., .74, .58), lowSun), vec3(.27, .31, .47), dark), shade = mix(mix(vec3(.74, .80, .88), vec3(.72, .46, .56), lowSun), vec3(.15, .18, .32), dark);
+  if (up > -.02 && up < h) { float age = climb - T * pow(max(up, 0.), 1. / 1.55), hot = exp(-age * .9), thin = smoothstep(.85, .45, up), n = noise(vec2(q.x * .10, q.y * .10 + time * .1)), wide = 1.4 + min(age, 26.) * mix(.95, .42, thin) * (.6 + .8 * n), x = q.x - path(max(up, 0.)).x - (noise(vec2(q.y * .025, 4.)) - .4) * age * 1.1 - wind * age * .7;
+    float a = smoothstep(wide, wide * .35, abs(x)) * mix(.36, .95, thin) * smoothstep(50., 16., age) * (.55 + .7 * n); vec3 tint = mix(x < wide * .12 ? white : shade, vec3(1., .72, .38), hot * .75); c = mix(c, tint, puff(a, px)); }
+  float glow = exp(-length(q - at) / mix(26., 46., dark)) * over; c += vec3(1., .62, .30) * puff(glow, px) * mix(.16, .62, dark);
+  if (climb < 7.) { float l = length((q - path(0.)) * vec2(.55, 1.)); c += vec3(1., .55, .24) * puff(exp(-l / 60.), px) * mix(.18, .7, dark) * smoothstep(7., 3., climb) * smoothstep(0., .8, climb); }      // the whole ridge lights up first
+  vec2 e = q - at; float along = dot(e, ahead), across = dot(e, side); bool both = climb < 13.5; float tail = both ? -6. : -3.;
+  if (h > .5) { float back = tail - along, spread = 1.5 + back * mix(.30, .62, smoothstep(.5, .9, h)); if (back > 0. && back < 74.) { float edge = abs(across) / spread; float a = smoothstep(1., .55, edge) * (.35 + .65 * smoothstep(.35, .9, edge)) * exp(-back / 30.) * smoothstep(.5, .7, h) * over; c = mix(c, mix(vec3(.80, .90, 1.), vec3(.98, .80, .72), lowSun * .7), puff(a * .72, px)); } }      // thin air lets the plume bloom
+  if (over > .05 && climb < T) { float flame = both ? 15. + 4. * sin(time * 31.) : 7. + 2. * sin(time * 37.); if (abs(across) < 1.6 && along < tail && along > tail - flame) c = along > tail - flame * .4 ? vec3(1., .98, .90) : along > tail - flame * .75 ? vec3(1., .78, .40) : vec3(.96, .50, .26);
+    if (abs(across) < 1.6 && along >= tail && along < 7.) c = (both && along < 0. ? 0. : 1.) + along * .0 > .5 ? (across < 0. ? vec3(.93, .95, .97) : vec3(.20, .22, .28)) * mix(1., .72, dark) : (across < 0. ? vec3(.80, .83, .87) : vec3(.55, .59, .66)) * mix(1., .72, dark); if (abs(across) < 2.6 && along > 3. && along < 5.) c = mix(c, vec3(.3, .32, .38), .7); }
+  if (climb > 13.5 && climb < 27.) { float u = (climb - 13.5) / 13.5; vec2 sep = path(pow(13.5 / T, 1.55)), home = path(0.) - vec2(9., -8.), b = mix(mix(sep, sep + vec2(26., -34.), u), mix(sep + vec2(26., -34.), home, u), u), w = q - b; bool burn = u < .16 || u > .74;
+    if (abs(w.x) < 1.1 && abs(w.y) < 4.) c = w.x < 0. ? vec3(.86, .89, .93) * mix(1., .6, dark) : vec3(.5, .54, .6) * mix(1., .6, dark); if (burn) { if (abs(w.x) < 1.1 && w.y >= 4. && w.y < 11. + 3. * sin(time * 33.)) c = w.y < 7. ? vec3(1., .97, .86) : vec3(1., .66, .32); c += vec3(1., .6, .3) * puff(exp(-length(w - vec2(0., 6.)) / 12.), px) * mix(.15, .5, dark); } } }
 vec3 sky(ivec2 px, vec3 c){
   vec2 q = vec2(px); float veil = smoothstep(.55, 1., cover);
   float dark = smoothstep(.35, 1., night) * (1. - veil), full = moonOn * smoothstep(-.6, 1., sunDir.z);
@@ -165,7 +194,14 @@ vec3 sky(ivec2 px, vec3 c){
     if (size > .58) { hue = z.x + z.y < 3.5 ? (hash(cell + 5.) < .3 ? vec3(1., .78, .58) : hash(cell + 5.) < .65 ? vec3(.70, .82, 1.) : vec3(1.)) : hue; float l = z.x + z.y; if (l < .5) star = 1.; else if (l < 1.5) star = max(star, size > .8 ? .62 : .3); else if (size > .9 && (z.x == 0. || z.y == 0.) && l < 3.5) star = max(star, .26); }
     c = mix(c, hue, star * dark * smoothstep(view.y - 80., view.y - 230., q.y) * (1. - .25 * full));
     float when = time / 17., n = floor(when), t = fract(when) * 17.; if (t < 1.1) { vec2 a = vec2(view.x * (.35 + .55 * hash(vec2(n, 1.))), view.y * (.05 + .2 * hash(vec2(n, 2.)))), dir = vec2(hash(vec2(n, 3.)) > .5 ? 1. : -1., .42), w = q - a - dir * t * 150.; float back = dot(w, -dir) / dot(dir, dir);     // now and then, a shooting star
-      if (back > 0. && back < 46. && length(w + dir * back) < .75) c = mix(c, vec3(1., .97, .88), (1. - back / 46.) * smoothstep(1.1, .7, t) * dark); } }
+      if (back > 0. && back < 46. && length(w + dir * back) < .75) c = mix(c, vec3(1., .97, .88), (1. - back / 46.) * smoothstep(1.1, .7, t) * dark); }
+    if (meteors > .01) for (int i = 0; i < 7; i++) { float f = float(i), len = 2.6 + f * .37, w0 = time / len + f * .37, m = floor(w0), s = fract(w0) * len; if (hash(vec2(m, f + 11.)) > meteors) continue;      // a real shower: every streak points back to the same patch of sky
+      float big = hash(vec2(m, f + 23.)), run = .45 + .5 * big; if (s > run + 1.6) continue; vec2 a = vec2(view.x * hash(vec2(m, f + 31.)), (view.y - 190.) * (.02 + .72 * hash(vec2(m, f + 47.)))), out2 = a - radiant, dir = normalize(out2 + .01); float far = clamp(length(out2) / 220., .3, 1.), v = 250. * far, go = min(s, run) * v;
+      vec2 w = q - a; float along = dot(w, dir), off = abs(dot(w, vec2(-dir.y, dir.x))), back = go - along, tail = (34. + 60. * big) * far, live = smoothstep(run, run * .7, s);
+      if (back >= 0. && back < tail && off < (big > .7 && back < 9. ? 1.15 : .72)) c = mix(c, back < 3. ? vec3(1.) : mix(vec3(1., .96, .84), vec3(.52, .86, .80), back / tail), (1. - back / tail) * live * dark * (.6 + .4 * big));
+      if (big > .74 && along > go * .25 && along < go && off < .72 + s * .6) c = mix(c, vec3(.62, .84, .86), puff(.42 * smoothstep(run + 1.6, run, s) * smoothstep(0., run, s), px) * dark); }      // the bright ones leave a trail that hangs about
+    if (orbit > .01) { float u = fract(time / 44.) * 2.4; if (u < 1.) { vec2 e = abs(q - floor(vec2(view.x * (1.04 - 1.08 * u), (view.y - 190.) * (.86 - .62 * sin(3.1416 * u))))); float l = e.x + e.y, lum = orbit * dark * smoothstep(0., .1, u) * smoothstep(1., .8, u); c = mix(c, vec3(1., .98, .92), (l < 1.5 ? 1. : (e.x < .5 || e.y < .5) && l < 4.5 ? .42 : 0.) * lum); c += vec3(.7, .8, 1.) * puff(exp(-length(e) / 5.), px) * .3 * lum; } } }      // Starship going over, steady as a planet
+  starship(px, dark, c);
   if (night < .95) { vec2 e = q - sunAt; float l = length(e), low = clamp(dusk * 1.4, 0., 1.), show = (1. - veil * .95) * (1. - night); vec3 hot = mix(vec3(1., .98, .86), vec3(1., .86, .58), low);         // the sun, where it really is
     c = mix(c, hot, max(0., floor(exp(-max(0., l - 11.) / mix(9., 34., low)) * 6. * mix(.55, .8, low) + bayer(px) - .5)) / 6. * show); if (l < 11.) c = mix(c, hot * 1.02, show); }
   vec2 m = q - moon; float R = 13.; if (moonOn > .5 && dark > .01) { float a = exp(-(max(0., length(m) - R)) / 30.) * full; c += vec3(.55, .62, .78) * max(0., floor(a * 7. + bayer(px) - .5)) / 7. * .42 * dark; }
@@ -186,16 +222,37 @@ void dolphins(vec2 p, inout vec3 c){              // on a calm day, if you wait
     for (int j = 0; j < 13; j++) { float v = u - float(j) * .034; if (v < 0. || v > 1.) continue; vec2 b = floor(vec2(x0 + v * 30., y0 - 34. * v * (1. - v))), e = p - b; float up = j < 2 ? 0. : j < 8 ? 1. : 0., low = j < 2 ? 0. : j < 9 ? 1. : 0.;
       if (abs(e.x) < .5 && e.y >= -up && e.y <= low) c = e.y > .5 ? P(3, 2) : P(2, 1); if ((j == 6 && e.x == 0. && e.y == -2.) || (j == 7 && e.x == 0. && (e.y == -2. || e.y == -3.))) c = P(2, 0); if (j == 12 && abs(e.y) < 1.5 && e.x == 0.) c = P(2, 0); }
     vec2 z = p - vec2(x0 + (u < .5 ? 0. : 30.), y0); if ((u < .22 || u > .9) && abs(z.x) < 4. && z.y <= 0. && z.y > -4. && hash(p + floor(time * 9.)) > .62) c = P(8, 7); } }
+void ground(int k, ivec2 p, ivec3 d, ivec2 px, inout vec3 c){
+  if (k == 0 && flood > .3 && d.g != 4 && p.x > 296) {
+    for (int i = 0; i < 9; i++) { float f = float(i); ivec2 b = ivec2(int(668. + f * 27.), int(300. + f * 3.4)), q = p - b; int h = 6 + i / 2, w = i > 4 ? 2 : 1; if (q.x >= 0 && q.x < w && q.y > -h && q.y <= 0) c = P(6, q.x == 0 ? 2 : 4); if (i < 8 && q.x >= 0 && q.x < 27 && (q.y == -h + 2 + q.x * 34 / 270 || q.y == -h / 2 + 1 + q.x * 34 / 270)) c = P(6, 3); if (q.x >= 0 && q.x < w && q.y > 0 && q.y < h && (q.y & 1) == 0) c = mix(c, P(2, 1), .6); }      // a fence, showing where the field was
+    if (night < .6) for (int i = 0; i < 4; i++) { int sw[7] = int[7](12, 20, 4, 8, 120, 254, 124); float f = float(i); ivec2 b = ivec2(int(600. + f * 21. + 26. * sin(time * .05 + f * 1.7)), int(306. + mod(f * 5., 11.))), q = p - b; if (q.x >= 0 && q.x < 8 && q.y >= 0 && q.y < 7 && ((sw[q.y] >> q.x) & 1) == 1) c = q.y == 1 && q.x == 4 ? vec3(.95, .55, .2) : q.y == 6 ? P(1, 3) : vec3(.98) * mix(1., .5, night); if (q.y == 8 && q.x > 0 && q.x < 7) c = mix(c, vec3(.95), .35); } }       // swans, who think this is marvellous
+  if (k == 0 && row > .5 && flood > .55) { float t = time * 2.2, lap = mod(t, 480.); bool back = lap > 240.; int x0 = 392 + int(back ? 480. - lap : lap), y0 = 322 + int(floor(sin(time * 1.1) * .8 + .5)); ivec2 q = p - ivec2(x0, y0); int hx = back ? 52 - q.x : q.x;      // the farmer, making the best of it
+    if (q.y >= 24 && q.y < 32 && hx >= (q.y - 24) && hx < 53 - (q.y - 24) / 2) c = q.y == 24 ? P(6, 5) : P(6, q.y > 29 ? 1 : 3 - (q.y & 1)); else if (hx >= 6 && hx < 46 && q.y >= -8 && q.y < 25) { vec4 s = q.y < 0 ? vec4(0.) : texelFetch(sprites, ivec2(208 + hx - 6, q.y + 96), 0); if (s.g > .5) { int v = int(s.r * 255. + .5); c = P(v / 16, v % 16); } }
+    float pole = float(hx) - 40. + float(q.y - 28) * .22; if (abs(pole) < .6 && q.y > -12 && q.y < 34) c = P(6, 5); if (q.y >= 32 && q.y < 37 && hx > 5 && hx < 48 && (q.y & 1) == 0) c = mix(c, P(6, 1), .55); }
+  if (deep > .35) {
+    if (k == 2) { float x = float(p.x), pile = 13. * deep * (exp(-pow((x - 806.) / 26., 2.)) + .75 * exp(-pow((x - 726.) / 16., 2.)) + .28 * smoothstep(700., 720., x) * smoothstep(830., 800., x)), top = 318. - pile - 1.5 * noise(vec2(x * .2, 1.)); if (float(p.y) >= top && p.y < 321 && pile > 1.) c = P(3, float(p.y) < top + 2. ? 4 : noise(vec2(p) * .3) > .5 ? 3 : 2); }       // drifts against the tent
+    if (k == 0) { vec2 b = vec2(p) - vec2(352., 348.); if (length((b - vec2(5., 8.)) * vec2(.5, 1.6)) < 7.) c = P(3, 1);
+      for (int i = 0; i < 3; i++) { float R = i == 0 ? 9.2 : i == 1 ? 6.6 : 4.8; vec2 o = b - vec2(0., i == 0 ? 0. : i == 1 ? -12. : -21.); if (length(o) < R) { float l = length(o + R * vec2(.38, .42)) / R; c = P(3, l < .72 ? 4 : l < 1.12 ? 3 : l < 1.32 ? 1 : 0); } }
+      if (abs(b.y + 22.) < .6 && (abs(b.x + 1.) < .6 || abs(b.x - 2.) < .6)) c = P(6, 0); if (abs(b.y + 20.) < .6 && b.x > .5 && b.x < 5.) c = P(12, 3); if ((abs(b.y + 13.) < .6 || abs(b.y + 9.) < .6) && abs(b.x) < .6) c = P(6, 0);
+      if (abs(b.y + 16.) < 1.1 && abs(b.x) < 5.) c = P(15, 2) * .5 + vec3(.38, .06, .06); if (abs(b.y + 12. + abs(b.x) * .35) < .7 && abs(b.x) > 6. && abs(b.x) < 13.) c = P(6, 1); }       // somebody has been busy
+    if (k == 0 && p.y > 335 && p.x > 380 && d.g != 4) { float path = 356. - (float(p.x) - 380.) * .045 + 2. * sin(float(p.x) * .05); if (abs(float(p.y) - path - float((p.x / 7) & 1) * 2.) < .8 && p.x % 7 < 2) c = P(3, 1); } }      // and a fox has been past
+  if (frost + deep > .5 && k != 1) { vec2 h = k == 0 ? vec2(231., 303.) : k == 2 ? vec2(634., 297.) : vec2(694., 269.); float t = mod(time, 4.6) / 1.7, dir = k == 3 ? -1. : 1.; if (t < 1.) { vec2 e = vec2(p) - h - vec2(dir * (3. + t * 9.), -t * 4.); float l = length(e * vec2(.8, 1.)); if (l < 1.2 + t * 3.4 && bayer(px) < (1. - t) * .85) c = mix(c, vec3(.94, .97, 1.) * mix(1., .55, night), .7); } }      // breath
+}
 vec3 paint(int k, ivec2 p, ivec2 px){
   ivec2 src; ivec3 d = scene(k, p, src); open = d.r / 16 == 0 && d.g == 0; int ramp = d.r / 16, st = d.r - ramp * 16, row = ramp;
-  vec2 sn = floor(texelFetch(snows, ivec3(clamp(src, ivec2(0), ivec2(959, 359)), k), 0).rg * 255. + .5); float need = sn.x, level = k >= 2 ? alp : snowy;
+  vec2 sn = floor(texelFetch(snows, ivec3(clamp(src, ivec2(0), ivec2(959, 359)), k), 0).rg * 255. + .5); float need = sn.x, level = k >= 2 ? alp : snowy; if (d.g == 13 && ramp == 2) level = min(level, .3);      // the pot is far too hot to settle on
+  level = min(level, mix(1., d.g == 8 ? .70 : d.g == 9 ? .74 : d.g == 2 ? .56 : d.g == 4 ? .78 : d.g == 0 && ramp == 6 ? .62 : 1., deep));      // however deep it gets, branches, walls and rushes still show
   if (k != 4 && !(k == 5 && ramp != 2 && ramp != 7) && !(k == 3 && (ramp == 14 || ramp == 13 || ramp == 15)) && d.g != 1 && p.y >= 0 && need < 254.5 && need / 254. < level && ramp != 0) { if (ramp != 3) { st = sn.y > 20. ? int(sn.y / 40. + .5) - 1 : ramp == 2 ? clamp((st * 5 + 1) / 7, 0, 4) : clamp(1 + st * 4 / 6, 1, 4); row = ramp = 3; } }
   else row = ramp == 14 && (d.g == 12 || k >= 4) ? 21 : ramp == 13 && k >= 4 ? 22 : d.g == 8 ? 16 + (d.b >> 6) : d.g == 2 && ramp == 5 ? 20 : ramp;
   float sun = cover * (1. - cover) * 4.;                                                  // slow cloud shadows, only with broken cloud
   if (sun > .2 && k == 0 && d.g != 1 && d.g != 7 && ramp != 0 && ramp != 9) { float s = noise(vec2(float(p.x) * .007 - time * .035, float(p.y) * .02 + 3.)); if (s > .64 + bayer(px) * .025) st = max(0, st - 1); }
+  bool white = row == 3 && d.g != 15; if (deep > .01 && white && k < 3 && ramp == 3 && d.g != 8 && d.g != 9 && p.y > (k == 0 ? 240 : k == 1 ? 222 : 236)) { float roll = noise(vec2(float(p.x) * .02, float(p.y) * .09)) + (noise(vec2(float(p.x) * .06, float(p.y) * .2)) - .5) * .3; int soft = roll > .7 ? 4 : roll > .42 ? 3 : 2; if (bayer(px) < deep) st = max(soft, min(st, 4) - 1); }      // deep snow smooths everything over
   vec3 c = P(row, st);
+  if (d.g == 15 && deep > .2 && noise(vec2(float(p.x) * .03, float(p.y) * .14)) > .66 - deep * .14) c = P(3, 3);
+  if (frost > .01 && !white && (ramp == 7 || ramp == 5 || ramp == 14 || (ramp == 6 && d.g != 0) || (ramp == 2 && k < 3)) && k < 4 && p.y > 150) {      // hoar frost, thickest on blade tips and wherever the ground is low
+    float tip = float(st) / 7., f = frost * (d.g == 4 || d.g == 2 ? .30 + .75 * tip : d.g == 8 || d.g == 9 ? .18 + .5 * tip : .40 + .35 * noise(vec2(float(p.x) * .03, float(p.y) * .12))); f = floor(f * 5. + bayer(px)) / 5.; c = mix(c, mix(P(3, 1), P(3, 4), tip), min(.86, f)); if (frost > .5 && night < .7 && hash(vec2(p)) > .996 && sin(time * 2. + hash(vec2(p) + 3.) * 40.) > .6) c = vec3(1.); }
   if (ramp == 0 && d.g == 0) c = sky(px, c);
-  if (k != 1) walkers(k, p, d, c); if (k == 2) camp(p, px, d, c); if (d.g == 14 && night + dusk > .5) c = vec3(1., .78, .42);
+  if (k != 1) walkers(k, p, d, c); if (k < 4) ground(k, p, d, px, c); if (k == 2) camp(p, px, d, c); if (d.g == 14 && night + dusk > .5) c = vec3(1., .78, .42);
   if (k >= 4 && night + dusk > .3 && ramp != 0 && p.y >= 0) { float g = texelFetch(snows, ivec3(clamp(src, ivec2(0), ivec2(959, 359)), k), 0).b * (.93 + .07 * sin(time * 2.1 + float(p.x) * .05)); g = floor(g * 7. + bayer(px)) / 7.; c = mix(c, min(vec3(1), c * vec3(2.7, 1.75, 1.05) + vec3(.14, .07, .01)), g * max(night, dusk * .5) * .9); }      // lanterns light what is around them
   if (k == 5 && ramp == 8 && p.y > 214 && p.x < 640) { ivec3 w = at(5, p); if (w.g == 1) { float s = float(w.b) / 255.; s = floor(s * 6. + bayer(px) * .9) / 6.; vec3 reef = mix(vec3(.33, .77, .74), vec3(.80, .88, .74), s * s); c = mix(c, c * .35 + reef * (.72 + .28 * dot(c, vec3(.33))) * mix(vec3(1), vec3(.10, .20, .34), night) * mix(vec3(1), vec3(1., .74, .66), dusk), s * .74 * (1. - sea * .45)); }
     float shore = float(at(5, p).b) / 255., tide = .80 + .13 * sin(time * .7 + float(p.y) * .06); if (abs(shore - tide) < .05 + sea * .05 && noise(vec2(float(p.x) * .22 + time * .2, float(p.y) * .4)) > .38) c = mix(c, P(8, 7), .8); }      // clear water over sand, and small waves running up the beach
@@ -274,9 +331,9 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   tex(2, 'pal', T2, () => gl.texImage2D(T2, 0, gl.RGBA, 16, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)); gl.activeTexture(gl.TEXTURE2);
 
   // everything below eases towards whatever the page last asked for
-  const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0, farm: 1, bow: 0, wolf: 0, yule: 0, party: 0, dust: 0 }, want = { ...now }, keys = Object.keys(now);
+  const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0, farm: 1, bow: 0, wolf: 0, yule: 0, party: 0, dust: 0, flood: 0, frost: 0, ice: 0, deep: 0, row: 0, meteors: 0, orbit: 0 }, want = { ...now }, keys = Object.keys(now);
   let asked = season, cols = null, moon = { on: 0, x: .8, y: .2, turn: 0, sun: [0, 0, 1] }, sunny = { x: .8, y: .5 }, first = true; const bytes = new Uint8Array(16 * ROWS * 4);
-  const st = { A: 0, B: 0, blend: 0, t: 20, vw: 1, vh: 1, css: 1, phone: 0, n: 1, slip: 60, drift: 0, odd: 0 };
+  const st = { A: 0, B: 0, blend: 0, t: 20, vw: 1, vh: 1, css: 1, phone: 0, n: 1, slip: 60, drift: 0, odd: 0, climb: -1 }; let source = [.7, .1];
   function recolour(k) {
     const day = 1 - want.night - want.dusk, a = palette('day', season), b = palette('sunset', season), e = palette('sunrise', season), c = palette('night', season), grey = clamp((want.cover - .6) / .4) * .8; let moved = false; cols ??= new Float32Array(a.length);
     for (let i = 0; i < a.length; i += 3) { const row = i / 48 | 0, v = [0, 1, 2].map(j => a[i + j] * day + (b[i + j] + (e[i + j] - b[i + j]) * want.dawn) * want.dusk + c[i + j] * want.night), l = v[0] * .3 + v[1] * .59 + v[2] * .11, g = grey * (row < 2 ? .85 : .32);
@@ -300,14 +357,15 @@ export async function createWorld(canvas, season, words = [312, 335]) {
   function paintArt() {
     const top = 360 - st.vh, glide = st.A !== st.B, way = WAY[st.A] ?? WAY[0], a = glide ? Math.round(org(st.A) + (org(st.B) - org(st.A)) * st.blend) : org(st.A);
     gl.uniform2f(u('view'), st.vw, st.vh); gl.uniform2f(u('orgA'), a, top); gl.uniform2f(u('orgB'), org(st.B), top); one('time', st.t); one('blend', st.blend); gl.uniform1i(u('A'), st.A); gl.uniform1i(u('B'), st.B);
-    keys.forEach(k => k === 'dawn' || one(k, now[k])); one('drift', st.drift); gl.uniform2f(u('H'), ...way[0]); gl.uniform2f(u('C'), ...way[1]); one('K', way[2]); one('work', { autumn: 1, spring: 2 }[season] ?? 0); one('moonOn', moon.on); one('moonTurn', moon.turn); gl.uniform3f(u('sunDir'), ...moon.sun); gl.uniform2f(u('sunAt'), Math.floor(st.vw * sunny.x), Math.floor((st.vh - 150) * sunny.y)); gl.uniform2f(u('moon'), Math.floor(st.vw * moon.x), Math.floor((st.vh - 150) * moon.y));
+    keys.forEach(k => k === 'dawn' || one(k, now[k])); one('drift', st.drift); one('climb', st.climb); gl.uniform2f(u('radiant'), st.vw * source[0], (st.vh - 150) * source[1]); gl.uniform2f(u('H'), ...way[0]); gl.uniform2f(u('C'), ...way[1]); one('K', way[2]); one('work', { autumn: 1, spring: 2 }[season] ?? 0); one('moonOn', moon.on); one('moonTurn', moon.turn); gl.uniform3f(u('sunDir'), ...moon.sun); gl.uniform2f(u('sunAt'), Math.floor(st.vw * sunny.x), Math.floor((st.vh - 150) * sunny.y)); gl.uniform2f(u('moon'), Math.floor(st.vw * moon.x), Math.floor((st.vh - 150) * moon.y));
     const b = []; for (let i = 0; i < 7; i++) { const row = [0, 1, 1, 2, 2, 3, 3][i], side = i % 2 ? -1 : 1; b.push(((st.t * 6 + 260) % (st.vw + 160)) - 60 - row * 9, st.vh - 360 + 84 + side * row * 5 + Math.sin(st.t * .5) * 6); }
     gl.uniform2fv(u('birds'), b); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   const api = { fit, draw, state: st,
-    set(w) { if (w.season && w.season !== asked) { const t = asked = w.season; dressed(t).then(two => { if (asked !== t) return; for (const [u, j] of [[0, 0], [1, 1]]) { gl.activeTexture(gl.TEXTURE0 + u); two.forEach((p, i) => gl.texSubImage3D(TA, 0, 0, 0, i, 960, 360, 1, gl.RGBA, gl.UNSIGNED_BYTE, p[j])); } gl.activeTexture(gl.TEXTURE2); season = t; first = true; }).catch(() => { asked = season; }); } if (w.moon) moon = w.moon; if (w.sun) sunny = w.sun; for (const k of keys) if (w[k] !== undefined) want[k] = w[k]; },
+    set(w) { if (w.season && w.season !== asked) { const t = asked = w.season; dressed(t).then(two => { if (asked !== t) return; for (const [u, j] of [[0, 0], [1, 1]]) { gl.activeTexture(gl.TEXTURE0 + u); two.forEach((p, i) => gl.texSubImage3D(TA, 0, 0, 0, i, 960, 360, 1, gl.RGBA, gl.UNSIGNED_BYTE, p[j])); } gl.activeTexture(gl.TEXTURE2); season = t; first = true; }).catch(() => { asked = season; }); } if (w.moon) moon = w.moon; if (w.sun) sunny = w.sun; if (w.source) source = w.source; for (const k of keys) if (w[k] !== undefined) want[k] = w[k]; },
     go(A, B, blend) { st.A = A; st.B = B; st.blend = ease(blend); }, get season() { return season; },
     unit() { return st.css; }, head(k, who) { const h = who ? season === 'autumn' ? [544, 332] : [418 + st.t * 3 % 260, 332] : HEAD[k]; return { x: (h[0] - org(k)) * st.css, y: (h[1] - 360 + st.vh) * st.css }; },         // where the wizard is on screen
-    step(dt, calm) { if (!calm) { st.t += dt; st.slip = (st.slip + dt * (1.6 + now.wind * 3)) % 9600; st.drift += dt * (now.wind + (st.B === 3 ? .5 : 0)); } const k = first || calm ? 1 : 1 - Math.exp(-dt * 2.4); for (const n of keys) now[n] += (want[n] - now[n]) * k; recolour(k); first = false; st.odd ^= 1; draw(!st.phone || st.odd || st.blend > 0 && st.blend < 1); } };
+    launch(still) { st.climb = still ? 12 : 0; },
+    step(dt, calm) { if (!calm) { st.t += dt; if (st.climb >= 0 && (st.climb += dt) > 72) st.climb = -1; st.slip = (st.slip + dt * (1.6 + now.wind * 3)) % 9600; st.drift += dt * (now.wind + (st.B === 3 ? .5 : 0)); } const k = first || calm ? 1 : 1 - Math.exp(-dt * 2.4); for (const n of keys) now[n] += (want[n] - now[n]) * k; recolour(k); first = false; st.odd ^= 1; draw(!st.phone || st.odd || st.blend > 0 && st.blend < 1); } };
   new ResizeObserver(fit).observe(canvas.parentElement); fit(); return api;
 }
