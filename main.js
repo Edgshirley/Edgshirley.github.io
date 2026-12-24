@@ -1,9 +1,9 @@
-import { createWorld, TIMES } from './scene.js';
-import { CITIES, sun, sunHeight, moon, season, snowFor, fromCode, FAIR, GROUND, weather, findCity, shower, starship } from './sky.js';
-import { createStill } from './still.js';
-import { drawArt } from './art.js';
-import { drawTrail, ground } from './trail.js';
-import { maths } from './maths.js';
+import { createWorld, TIMES } from './scene.js?v=12241437';
+import { CITIES, sun, sunHeight, moon, season, snowFor, fromCode, FAIR, GROUND, weather, findCity, shower, starship } from './sky.js?v=12241437';
+import { createStill } from './still.js?v=12241437';
+import { drawArt } from './art.js?v=12241437';
+import { drawTrail, ground } from './trail.js?v=12241437';
+import { maths } from './maths.js?v=12241437';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), root = document.documentElement; root.classList.add('js');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
