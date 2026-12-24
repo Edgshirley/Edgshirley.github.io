@@ -40,10 +40,10 @@ const art = {
       if (k < .5) { if (w > 8) for (let b = 2; b < 23; b += 3) for (let a = 2; a < w - 2; a += 3) r(P.sky, x + a, y + b, 1, 1); } else if (w > 12) { const c = i % 2 ? P.red : P.night, dot = (rows, a, b) => rows.forEach((l, v) => { for (let u = 0; u < l.length; u++) if (l[u] === '#') r(c, a + u, b + v, 1, 1); }); dot(PIP[i % 4], x + 5, y + 10); dot(RANK[i], x + 2, y + 2); dot(RANK[i], x + 12, y + 18); } }
     if (W > 150) for (const [x, c, d, m] of [[8, P.red, P.dark, 5], [22, P.wheat, P.orange, 3], [W - 22, P.sky, P.navy, 6]]) for (let i = 0; i < m; i++) { r(d, x, H - 8 - i * 3, 12, 3); r(c, x, H - 9 - i * 3, 12, 2); r(P.white, x + 5, H - 9 - i * 3, 2, 1); }
   },
-  book(g, W, H, t, r) {
-    r(P.night, 0, 0, W, H); const rows = Math.floor(H / 7), mid = W >> 1;
-    for (let i = 0; i < rows; i++) { const y = 3 + i * 7, d = i / rows, a = (n1(i * 3.1 + t * .5) * .55 + d * .45) * mid * .84, b = (n1(i * 2.7 + 40 + t * .45) * .55 + d * .45) * mid * .84; r(P.leaf, mid - 4 - a, y, a, 5); r(P.green, mid - 4 - a * .55, y, a * .55, 5); r(P.lime, mid - 6, y, 2, 5); r(P.dark, mid + 4, y, b, 5); r(P.red, mid + 4, y, b * .55, 5); r(P.orange, mid + 4, y, 2, 5); }
-    const k = Math.floor(t * 1.4) % rows, q = (t * 1.4) % 1; if (q < .5) { r(P.cream, mid - 3, 3 + k * 7, 6, 5); r(P.white, mid - 1, 4 + k * 7, 2, 3); }
+  book(g, W, H, t, r) {                                      // each bid is tighter than the last, until one closes the spread and makes the market
+    board(W, H, r); const rows = Math.max(3, Math.floor((H - 3) / 7)), c = t % 7, k = Math.min(rows - 1, Math.floor(c / (2.4 / rows))), mid = W >> 1, wide = mid - 8, tight = 5, half = i => Math.round(wide + (tight - wide) * i / (rows - 1)), top = (H - rows * 7 + 2) >> 1;
+    for (let i = 0; i <= k; i++) { const q = half(i), y = top + i * 7, on = i === k; r(on ? '#4a5f86' : M.grid, mid - q, y + 2, q * 2, 1); r(on ? M.bid : M.bid2, mid - q - 6, y, 5, 5); r(on ? M.pale : M.bid, mid - q - 1, y, 1, 5); r(on ? M.ask : M.ask2, mid + q + 1, y, 5, 5); r(on ? '#f6b27a' : M.ask, mid + q, y, 1, 5); }
+    if (c < 2.7) return; const y = top + k * 7; r(M.gold, mid - tight, y, tight * 2, 5); const s = Math.sin(t * 8); for (let i = 0; i < 8; i++) { const v = i * Math.PI / 4 + .39; r(M.white, mid + Math.cos(v) * (17 + s * 2), y + 2 + Math.sin(v) * (6 + s), 1, 1); }
   },
   forecast(g, W, H, t, r) {
     r(P.night, 0, 0, W, H); for (let y = 10; y < H; y += 14) for (let x = 0; x < W; x += 4) r(P.deep, x, y, 1, 1);
