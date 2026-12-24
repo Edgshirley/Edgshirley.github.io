@@ -19,8 +19,8 @@ svg{flex:none}
 .world canvas{position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none}
 .world:after{content:"";position:absolute;inset:0;background:rgba(10,20,40,.40);transition:opacity .7s var(--curve);pointer-events:none}.roaming .world:after{opacity:0}
 .page{position:relative;z-index:1;transition:opacity .5s var(--curve),visibility 0s}.roaming .page{opacity:0;visibility:hidden;transition:opacity .4s var(--curve),visibility 0s .4s}.roaming body{overflow:hidden}
-.bubble{position:absolute;left:0;top:0;width:max-content;max-width:min(288px,64vw);border:0;padding:16px 24px;text-align:left;background:none;color:#16223c;font:700 16px/24px var(--body);transition:opacity .3s var(--curve)}
-.bubble[hidden]{display:none}.bubble canvas{z-index:-1;opacity:.92}.bubble .rest{opacity:0}.roaming .world{z-index:2}
+.bubble{position:absolute;left:0;top:0;width:max-content;max-width:min(288px,64vw);border:0;padding:16px 24px;text-align:left;background:none;color:#fff;font:700 16px/24px var(--body);transition:opacity .3s var(--curve)}
+.bubble[hidden]{display:none}.bubble canvas{z-index:-1}.say{white-space:pre-line}.bubble .rest{opacity:0}.roaming .world{z-index:2}
 
 /* you on the left, the work on the right */
 .wrap{padding:0}.shell{max-width:1312px;margin:0 auto;padding:0 32px;display:grid;grid-template-columns:336px minmax(0,1fr);gap:48px;align-items:start}
@@ -28,8 +28,8 @@ svg{flex:none}
 .side{position:sticky;top:0;min-height:100vh;min-height:100svh;padding:52px 0 28px;display:flex;flex-direction:column;gap:24px}
 h1{font-size:48px;line-height:48px;letter-spacing:-.025em;white-space:nowrap}.role{margin-top:12px;font-size:20px;line-height:28px;font-weight:700}
 .lead{font-size:18px;line-height:28px;color:var(--pale)}
-.side nav{position:relative;display:grid;justify-items:start}.side nav a{display:flex;align-items:center;height:48px;padding:0 12px 0 52px;color:var(--pale);font:600 22px/28px var(--head);letter-spacing:-.01em;text-decoration:none;transition:color .3s var(--curve)}.side nav a:hover,.side nav a[aria-current]{color:#fff}
-.mark{position:absolute;left:0;top:0;width:36px;height:48px;pointer-events:none;transition:transform .5s var(--curve)}@media(prefers-reduced-motion:reduce){.mark,.side nav a{transition:none}}
+.side nav{position:relative;display:grid;justify-items:start}.side nav a{display:flex;align-items:center;height:48px;padding:0 12px 0 40px;color:var(--pale);font:600 22px/28px var(--head);letter-spacing:-.01em;text-decoration:none;transition:color .3s var(--curve)}.side nav a:hover,.side nav a[aria-current]{color:#fff}
+.mark{position:absolute;left:0;top:8px;width:28px;height:32px;pointer-events:none;transition:transform .5s var(--curve)}@media(prefers-reduced-motion:reduce){.mark,.side nav a{transition:none}}
 .out{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding-top:24px;border-top:1px solid var(--edge)}.out a:not(.btn){padding:4px 0;text-underline-offset:4px;text-decoration-thickness:1px}
 .live{margin-top:auto;color:var(--dim)}.live strong{display:inline;color:#fff}
 .dot{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#58c98b;vertical-align:1px;animation:beat 2.4s 3}.dot.off{background:var(--dim);animation:none}@keyframes beat{0%{box-shadow:0 0 0 0 rgba(88,201,139,.6)}70%,100%{box-shadow:0 0 0 7px rgba(88,201,139,0)}}

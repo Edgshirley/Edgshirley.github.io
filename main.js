@@ -67,7 +67,6 @@ for (const h of [here, here2]) h.addEventListener('click', () => { drawer(tune.i
 addEventListener('pointerdown', e => { if (!tune.inert && !tune.contains(e.target) && !here.contains(e.target) && !here2.contains(e.target)) drawer(false); });
 
 // ---------- the wizard ----------
-const hello = () => { const h = pick.time === 'live' ? hour() : { sunrise: 7, day: 14, sunset: 19, night: 22 }[pick.time]; return h < 5 ? 'Still up?' : h < 12 ? 'Morning!' : h < 18 ? 'Afternoon!' : 'Evening!'; };
 const lit = () => Math.round(info.m.lit * 100);
 const lines = {
   sunrise: 'You’re up early. Best light there is.', wind: 'Hold on to your hat. I am.', storm: 'Batten everything down!',
@@ -78,7 +77,7 @@ const lines = {
   here: () => { const k = info.sky; return info.yule ? 'Merry Christmas! Keep an eye on the sky.' : info.party ? 'Happy New Year! Mind the bangs.' : info.bow ? 'Rainbow! Turn round and there’s the sun. Always.' : info.wolf ? 'Full moon. That wasn’t me howling.' : info.g.flood > .6 ? 'The river’s over the fields. If that’s you, stay safe out there.' : info.g.flood > .1 ? 'River’s creeping up. Boots by the door.' : info.deep > .4 ? 'Snow’s up to my knees. Mind you, I’m short.' : info.g.frost > .5 ? 'Hard frost. My beard crunches.' : info.lying ? 'Only a dusting. Still counts.' : info.night > .5 && info.orbit && k.cover < .75 ? 'See the steady light crossing over? That’s Starship.' : info.shower && k.cover < .75 ? `The ${info.shower.name} are about tonight. Keep looking up.` : k.storm ? 'Rough out there. Not a sailing day.' : k.sea > .6 ? 'Blowing a bit. Hats are at risk.' : k.flakes ? 'It’s snowing. Mind your boots.' : k.rain ? 'It’s raining, so I’ll keep this short.' : k.fog > .6 ? 'Foggy. I’m the one in the red hat.' : info.night > .5 ? (Math.abs(place.lat) > 58 && k.cover < .6 ? 'Look up! You get the lights where you are.' : info.m.alt > 3 ? `The moon’s ${lit()}% lit tonight. That’s the real one.` : 'No moon up yet. The real one’s below the horizon.') : { winter: 'Snow’s on the tops. Wrap up.', spring: 'Everything’s growing again.', summer: 'Proper wheat weather, this.', autumn: 'The woods are showing off.' }[info.s]; },
 };
 const chat = [
-  [() => `${hello()} Fancy a walk round the valley?`, () => !info.out && world && ('autumn spring'.includes(world.season) || info.g.flood > .5) ? info.night > .5 ? 'Farmer’s gone in for his supper. I’ve got my light.' : info.g.flood > .5 ? 'Farmer’s swapped the tractor for a boat.' : 'Farmer’s gone in. Sensible man.' : ({ autumn: '@Hello! Can’t stop, got a field to cut.', spring: '@Hello there! Wheat goes in today.' }[info.s] ?? lines.here()), () => lines.here(), () => 'Pick a place below. I’ll walk you round.', () => 'You can pick your own weather down there.'],
+  [() => 'I’m the wizard.\nEdward does the maths.', () => !info.out && world && ('autumn spring'.includes(world.season) || info.g.flood > .5) ? info.night > .5 ? 'Farmer’s gone in for his supper. I’ve got my light.' : info.g.flood > .5 ? 'Farmer’s swapped the tractor for a boat.' : 'Farmer’s gone in. Sensible man.' : ({ autumn: '@Hello! Can’t stop, got a field to cut.', spring: '@Hello there! Wheat goes in today.' }[info.s] ?? lines.here()), () => lines.here(), () => 'Pick a place below. I’ll walk you round.', () => 'You can pick your own weather down there.'],
   [() => 'Best tree in the valley, this.', () => 'Edward would rather be under the water than looking at it.', () => lines.here()],
   [() => 'Stew’s nearly done. Have a read while you wait.', () => 'One bot, simmered overnight. Season to taste.', () => 'The poker bot never helps with the washing up.', () => ({ winter: 'Don’t mind the reindeer. They’re after the stew.', spring: 'Snow’s melting. Mud next.', summer: 'Only the tops keep their snow in summer. Listen to those bees.', autumn: 'First snow’s creeping down. Good stew weather.' }[info.s])],
   [() => 'Made it! See the caravan, way down there?', () => 'Cold this side, desert that side. That’s a caravan, heading for the towns.', () => 'Thin air up here. Tight spreads, though.', () => 'My knees are 400 years old, you know.'],
@@ -91,15 +90,13 @@ function speak(t) { words = typeof t === 'function' ? t() : t; who = words[0] ==
 function paintWords() { const n = Math.floor(shown), key = words + n; if (key === spoken) return; spoken = key; const rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = words.slice(n); say.replaceChildren(words.slice(0, n), rest); }
 bubble.addEventListener('click', () => { turn++; speak(chat[stop][turn % chat[stop].length]); });
 let tail = 40;
-function puff() {                                          // a cloud made of overlapping circles, on the same pixel grid as the picture
+function puff() {                                          // a dark panel with stepped corners and a pointer down to the hat, on the same pixel grid as the picture
   const u = world.unit(), w = Math.ceil(bubble.offsetWidth / u), h = Math.ceil(bubble.offsetHeight / u), at = Math.round(tail / u), key = [w, h, at, u].join(); if (key === shape || !w) return; shape = key;
-  const M = 8, W = w + M * 2, H = h + M + 12, c = $('canvas', bubble), g = c.getContext('2d'), on = new Uint8Array(W * H), R = Math.min(11, h / 2 - 1), rnd = i => { const v = Math.sin(i * 91.7) * 4375.5; return v - Math.floor(v); };
-  // flat underneath like a real cloud, with three or four low swells along the top
-  const n = Math.max(2, Math.round(w / 40)), swell = x => 4 * Math.pow(Math.abs(Math.sin(Math.PI * (x / w * n + .12 * Math.sin(x / w * 5 + 1)))), .55);
-  for (let x = 0; x < w; x++) { const e = Math.min(x, w - 1 - x), cut = e < R ? R - Math.sqrt(R * R - (R - e - .5) ** 2) : 0, up = Math.round(cut - swell(x) * Math.min(1, e / R + .15)), low = Math.round(cut * .8); for (let y = up; y < h - low; y++) on[(M + y) * W + M + x] = 1; }
-  for (let y = -5; y < 9; y++) { const wide = y < 0 ? 5 : Math.round(5 * (1 - y / 9)); for (let x = -wide; x <= wide; x++) on[(M + h + y) * W + M + at + x] = 1; }   // the pointer, down to the hat
-  c.width = W; c.height = H; c.style.cssText = `left:${-M * u}px;top:${-M * u}px;width:${W * u}px;height:${H * u}px`; const im = g.createImageData(W, H), hit = (x, y) => x >= 0 && y >= 0 && x < W && y < H && on[y * W + x];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (hit(x, y)) im.data.set(!hit(x, y + 2) ? [214, 224, 238, 255] : [250, 251, 253, 255], i); else if (hit(x - 1, y) || hit(x + 1, y) || hit(x, y - 1) || hit(x, y + 1)) im.data.set([84, 104, 140, 255], i); }
+  const M = 2, W = w + M * 2, H = h + M + 12, c = $('canvas', bubble), g = c.getContext('2d'), on = new Uint8Array(W * H), hit = (x, y) => x >= 0 && y >= 0 && x < W && y < H && on[y * W + x];
+  for (let y = 0; y < h; y++) { const cut = [3, 2, 1][Math.min(y, h - 1 - y)] ?? 0; for (let x = cut; x < w - cut; x++) on[(M + y) * W + M + x] = 1; }
+  for (let y = 0; y < 9; y++) { const wide = Math.round(5 * (1 - y / 9)); for (let x = -wide; x <= wide; x++) on[(M + h + y) * W + M + at + x] = 1; }
+  c.width = W; c.height = H; c.style.cssText = `left:${-M * u}px;top:${-M * u}px;width:${W * u}px;height:${H * u}px`; const im = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (hit(x, y)) im.data.set([16, 28, 52, 236], i); else if (hit(x - 1, y) || hit(x + 1, y) || hit(x, y - 1) || hit(x, y + 1)) im.data.set([140, 196, 244, 255], i); }
   g.putImageData(im, 0, 0);
 }
 function wizard(dt, k, still) {
@@ -107,7 +104,7 @@ function wizard(dt, k, still) {
   if (!still || !world || !roaming) { bubble.style.opacity = 0; bubble.style.visibility = 'hidden'; return; }
   if (who && !info.out) { who = ''; wait = 0; }
   wait -= dt; if (wait <= 0) { if (words) turn++; speak(chat[stop][turn % chat[stop].length]); }
-  if (!words) { bubble.style.visibility = 'hidden'; return; } if (shown < words.length) { shown = Math.min(words.length, shown + dt * 38); paintWords(); }
+  if (!words) { bubble.style.visibility = 'hidden'; return; } if (shown < words.length) { shown = Math.min(words.length, shown + dt * (',.!?'.includes(words[Math.floor(shown) - 1] ?? ' ') ? 7 : 34)); paintWords(); }
   bubble.hidden = false; puff(); const p = world.head(k, who), w = bubble.offsetWidth, x = clamp(p.x - 40, 16, innerWidth - w - 16);
   bubble.style.transform = `translate(${Math.round(x)}px,${Math.round(p.y - bubble.offsetHeight - 12 * world.unit() - 4)}px)`; tail = clamp(p.x - x, 24, w - 24); bubble.style.opacity = 1; bubble.style.visibility = 'visible';
 }
