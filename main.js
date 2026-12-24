@@ -110,7 +110,7 @@ function wizard(dt, k, still) {
 }
 
 // ---------- the scenery moves on as you read, and the tour shows it with nothing in the way ----------
-const arts = $$('[data-art]').map(c => ({ c, t: 6, done: false, on: false })); let nth = 0, held = -2.5, over = null, mover = null;   // one card moves at a time, top to bottom, so the eye is led down the list
+const arts = $$('[data-art]').map(c => ({ c, t: c.dataset.art === 'cards' && !calm.matches ? 0 : 6, done: false, on: false })); let nth = 0, held = -2.5, over = null, mover = null;   // one card moves at a time, top to bottom, so the eye is led down the list
 arts.forEach(a => { const card = a.c.closest('.card'); card.addEventListener('pointerenter', () => over = a); card.addEventListener('pointerleave', () => { if (over === a) over = null; }); });
 const see = new IntersectionObserver(es => es.forEach(e => { arts.find(a => a.c === e.target).on = e.isIntersecting; })); arts.forEach(a => see.observe(a.c));
 let last = 0, eased = null, roaming = false, spot = 0;
@@ -125,7 +125,7 @@ function frame(ms) {
   const A = Math.min(4, Math.floor(eased)), t = calm.matches ? Math.round(eased - A) : eased - A; world.go(A, A + 1, t); world.step(dt, calm.matches);
   if (roaming) hike(eased); const k = Math.round(eased); wizard(dt, k, roaming && Math.abs(eased - k) < .03);
   const shown = arts.filter(a => a.on); if ((held += dt) > (shown.length && shown[nth % shown.length].c.dataset.art === 'market' ? 9 : 4)) { held = 0; nth++; } const lead = over ?? (held >= 0 ? shown[nth % shown.length] : null);
-  for (const a of shown) if (!a.done || (a === lead && !calm.matches)) { if (a === lead) { if (mover !== a) { mover = a; if ('tails book'.includes(a.c.dataset.art)) a.t = 0; if (a.c.dataset.art === 'cards') a.t = 8.5; } a.t += dt; } if (Math.floor(a.t * 12) !== Math.floor((a.t - dt) * 12) || !a.done) { drawArt(a.c, a.t); a.done = true; } }
+  for (const a of shown) if (!a.done || (a === lead && !calm.matches)) { if (a === lead) { if (mover !== a) { mover = a; if ('tails book'.includes(a.c.dataset.art)) a.t = 0; if (a.c.dataset.art === 'cards') a.t = a.t > .5 ? 8.5 : 0; } a.t += dt; } if (Math.floor(a.t * 12) !== Math.floor((a.t - dt) * 12) || !a.done) { drawArt(a.c, a.t); a.done = true; } }
 }
 goTo(place); if (ask.get('city')) findCity(ask.get('city')).then(c => c && goTo({ ...c })).catch(() => {}); setInterval(apply, 20000); setInterval(() => goTo(place), 9e5); requestAnimationFrame(frame);
 

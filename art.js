@@ -36,7 +36,7 @@ const art = {
   cards(g, W, H, t, r) {
     r(P.moss, 0, 0, W, H); for (let y = 0; y < H; y += 2) for (let x = (y / 2) % 2 * 2; x < W; x += 4) r(P.leaf, x, y, 1, 1);
     const n = Math.max(1, Math.min(5, Math.floor((W - 6) / 21))), cw = 17, gap = 4, x0 = Math.round((W - n * cw - (n - 1) * gap) / 2), y0 = Math.round(H / 2 - 12), cyc = t % 9;
-    for (let i = 0; i < n; i++) { const k = Math.max(0, Math.min(1, (cyc - i * .7) * 2.4, (9 - cyc) * 2.4)), w = Math.max(1, Math.round(cw * Math.abs(Math.cos(k * Math.PI)))), x = x0 + i * (cw + gap) + ((cw - w) >> 1), y = y0 - Math.round(Math.sin(k * Math.PI) * 4); r(P.night, x + 1, y + 1, w, 25); r(k > .5 ? P.white : P.navy, x, y, w, 25);
+    for (let i = 0; i < n; i++) { const k = Math.max(0, Math.min(1, (cyc - .5 - i * .7) * 2.4, (9 - cyc) * 2.4)), w = Math.max(1, Math.round(cw * Math.abs(Math.cos(k * Math.PI)))), x = x0 + i * (cw + gap) + ((cw - w) >> 1), y = y0 - Math.round(Math.sin(k * Math.PI) * 4); r(P.night, x + 1, y + 1, w, 25); r(k > .5 ? P.white : P.navy, x, y, w, 25);
       if (k < .5) { if (w > 8) for (let b = 2; b < 23; b += 3) for (let a = 2; a < w - 2; a += 3) r(P.sky, x + a, y + b, 1, 1); } else if (w > 12) { const c = i % 2 ? P.red : P.night, dot = (rows, a, b) => rows.forEach((l, v) => { for (let u = 0; u < l.length; u++) if (l[u] === '#') r(c, a + u, b + v, 1, 1); }); dot(PIP[i % 4], x + 5, y + 10); dot(RANK[i], x + 2, y + 2); dot(RANK[i], x + 12, y + 18); } }
     if (W > 150) for (const [x, c, d, m] of [[8, P.red, P.dark, 5], [22, P.wheat, P.orange, 3], [W - 22, P.sky, P.navy, 6]]) for (let i = 0; i < m; i++) { r(d, x, H - 8 - i * 3, 12, 3); r(c, x, H - 9 - i * 3, 12, 2); r(P.white, x + 5, H - 9 - i * 3, 2, 1); }
   },
