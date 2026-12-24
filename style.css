@@ -28,7 +28,8 @@ svg{flex:none}
 .side{position:sticky;top:0;min-height:100vh;min-height:100svh;padding:52px 0 28px;display:flex;flex-direction:column;gap:24px}
 h1{font-size:48px;line-height:48px;letter-spacing:-.025em;white-space:nowrap}.role{margin-top:12px;font-size:20px;line-height:28px;font-weight:700}
 .lead{font-size:18px;line-height:28px;color:var(--pale)}
-.side nav{display:grid;gap:2px;justify-items:start}.side nav a{padding:4px 0;color:var(--dim);text-decoration:none;border-bottom:2px solid transparent;line-height:22px}.side nav a:hover{color:#fff}.side nav a[aria-current]{color:#fff;font-weight:700}
+.side nav{position:relative;display:grid;justify-items:start}.side nav a{display:flex;align-items:center;height:48px;padding:0 12px 0 52px;color:var(--pale);font:600 22px/28px var(--head);letter-spacing:-.01em;text-decoration:none;transition:color .3s var(--curve)}.side nav a:hover,.side nav a[aria-current]{color:#fff}
+.mark{position:absolute;left:0;top:0;width:36px;height:48px;pointer-events:none;transition:transform .5s var(--curve)}@media(prefers-reduced-motion:reduce){.mark,.side nav a{transition:none}}
 .out{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding-top:24px;border-top:1px solid var(--edge)}.out a:not(.btn){padding:4px 0;text-underline-offset:4px;text-decoration-thickness:1px}
 .live{margin-top:auto;color:var(--dim)}.live strong{display:inline;color:#fff}
 .dot{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#58c98b;vertical-align:1px;animation:beat 2.4s 3}.dot.off{background:var(--dim);animation:none}@keyframes beat{0%{box-shadow:0 0 0 0 rgba(88,201,139,.6)}70%,100%{box-shadow:0 0 0 7px rgba(88,201,139,0)}}
