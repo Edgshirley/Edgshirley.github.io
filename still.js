@@ -1,6 +1,6 @@
 // The same places, painted without the graphics chip. It shows on every device straight away, so scrolling always takes you
 // somewhere, and it stays on for any that cannot run the moving world smoothly.
-import { palette, load, clamp, ease, VIEW, HEAD, WAY, words, LAMPS } from './scene.js?v=12252010';
+import { palette, load, clamp, ease, VIEW, HEAD, WAY, words, LAMPS } from './scene.js?v=12252023';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16), W = 960, H = 360;
 const NAMES = t => ['valley-' + t, t === 'winter' ? 'willow-bare' : 'willow', 'camp', 'summit', 'market', 'harbour', 'ship'];
 const CAP = { 2: .56, 4: .78, 8: .70, 9: .74 };
