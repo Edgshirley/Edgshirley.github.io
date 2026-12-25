@@ -1,9 +1,9 @@
-import { createWorld, TIMES } from './scene.js?v=12251142';
-import { CITIES, sun, sunHeight, moon, season, snowFor, fromCode, FAIR, GROUND, weather, findCity, shower, starship } from './sky.js?v=12251142';
-import { createStill } from './still.js?v=12251142';
-import { drawArt } from './art.js?v=12251142';
-import { drawTrail, ground } from './trail.js?v=12251142';
-import { maths } from './maths.js?v=12251142';
+import { createWorld, TIMES } from './scene.js?v=12251416';
+import { CITIES, sun, sunHeight, moon, season, snowFor, fromCode, FAIR, GROUND, weather, findCity, shower, starship } from './sky.js?v=12251416';
+import { createStill } from './still.js?v=12251416';
+import { drawArt } from './art.js?v=12251416';
+import { drawTrail, ground } from './trail.js?v=12251416';
+import { maths } from './maths.js?v=12251416';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), root = document.documentElement; root.classList.add('js');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -121,9 +121,12 @@ const secs = ['maths', 'work', 'hello'].map(id => $('#' + id));
 function journey() {                                       // valley behind the projects, past the lake to the camp for the maths, over the summit to the market, then the harbour
   if (roaming) return spot; const H = innerHeight, [m, w, h] = secs.map(e => e.getBoundingClientRect().top), left = document.documentElement.scrollHeight - H - scrollY, go = (top, a, b) => clamp((H * a - top) / (H * (a - b)));
   return 2 * go(m, .85, .1) + go(w, .9, .45) + go(w, .4, -.1) + Math.max(go(h, .95, .45), clamp(1 - left / (H * .25))); }
+// only as many pictures a second as the moment needs: smooth while travelling, gentle while you read, barely ticking once you have looked away
+let touched = performance.now(), away = false; for (const e of ['scroll', 'pointermove', 'pointerdown', 'keydown']) addEventListener(e, () => touched = performance.now(), { passive: true }); addEventListener('blur', () => away = true); addEventListener('focus', () => { away = false; touched = performance.now(); });
+function pace(ms) { return eased === null || Math.abs(journey() - eased) > .002 ? 1 / 62 : away || ms - touched > 6e4 ? 1 / 5 : roaming ? 1 / 31 : 1 / 16; }
 function frame(ms) {
-  requestAnimationFrame(frame); const dt = Math.min(.1, (ms - last) / 1000); if (dt < 1 / 75 || document.hidden) return; last = ms;
-  if (world !== plain && ++seen > 20) { slow += ((dt > .075) - slow) * .04; if (small && slow > .6) fallBack('too slow here'); }      // under about 13 frames a second for a couple of seconds: go back to the painted places
+  requestAnimationFrame(frame); if (document.hidden) return; const gap = (ms - last) / 1000; if (gap < 1 / 75) return; const beat = pace(ms); if (gap < beat - .002) return; const dt = Math.min(.25, gap); last = ms;
+  if (world !== plain && ++seen > 20) { slow += ((gap > beat + .06) - slow) * .04; if (small && slow > .6) fallBack('too slow here'); }      // under about 13 frames a second for a couple of seconds: go back to the painted places
   const goal = journey(), pull = roaming ? 2.6 : 7; eased = eased === null || calm.matches ? goal : eased + (goal - eased) * (1 - Math.exp(-dt * pull)); if (Math.abs(goal - eased) < .002) eased = goal;
   const A = Math.min(4, Math.floor(eased)), t = calm.matches ? Math.round(eased - A) : eased - A; world.go(A, A + 1, t); world.step(dt, calm.matches);
   if (roaming) hike(eased); const k = Math.round(eased); wizard(dt, k, roaming && Math.abs(eased - k) < .03);

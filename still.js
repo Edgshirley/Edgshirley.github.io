@@ -1,6 +1,6 @@
 // The same places, painted without the graphics chip. It shows on every device straight away, so scrolling always takes you
 // somewhere, and it stays on for any that cannot run the moving world smoothly.
-import { palette, load, clamp, ease, VIEW, HEAD, WAY, words, LAMPS } from './scene.js?v=12251142';
+import { palette, load, clamp, ease, VIEW, HEAD, WAY, words, LAMPS } from './scene.js?v=12251416';
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16), W = 960, H = 360;
 const NAMES = t => ['valley-' + t, t === 'winter' ? 'willow-bare' : 'willow', 'camp', 'summit', 'market', 'harbour', 'ship'];
 const CAP = { 2: .56, 4: .78, 8: .70, 9: .74 };
@@ -64,5 +64,5 @@ export function createStill(box, season) {
   return { still: true, state: st, draw, launch() {}, unit: () => st.css, get season() { return season; },
     set(w) { if (w.season) season = w.season; if (w.moon) moon = w.moon; if (w.sun) sun = w.sun; for (const k in want) if (w[k] !== undefined) want[k] = w[k]; for (const k in fall) if (w[k] !== undefined) fall[k] = w[k]; shown = ''; again(); },
     go(A, B, blend) { st.A = A; st.B = B; st.blend = blend; }, step(dt, calm) { if ((fall.rain > .01 || fall.flakes > .01) && !calm && !off) { clock += dt; if (clock - drawn > .06) { drawn = clock; shown = ''; draw(); weather(); } else draw(); } else draw(); }, head(k) { const h = HEAD[k]; return { x: (h[0] - org(k)) * st.css, y: (h[1] - H + st.vh) * st.css }; },
-    stop() { off = true; canvas.style.display = 'none'; clearTimeout(again.t); forget(); }, resume() { off = false; canvas.style.display = ''; again.was = ''; again(); } };
+    stop() { off = true; canvas.style.display = 'none'; clearTimeout(again.t); forget(); for (const k in maps) delete maps[k]; }, resume() { off = false; canvas.style.display = ''; again.was = ''; again(); } };
 }

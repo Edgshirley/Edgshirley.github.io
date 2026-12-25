@@ -350,7 +350,7 @@ const RARE = ['flood', 'frost', 'ice', 'deep', 'row', 'meteors', 'orbit', 'climb
 const FEST = ['merry', 'skate', 'ice'], without = names => FRAG.replace(/uniform float (time, [^;]+);/, (_, list) => `uniform float ${list.split(',').map(n => n.trim()).filter(n => !names.includes(n)).join(', ')}; const float ${names.map(n => `${n} = ${n === 'climb' ? '-1.' : '0.'}`).join(', ')};`);
 const PROGS = { lean: () => without([...RARE, 'merry', 'skate']), fest: () => without(RARE.filter(n => n !== 'ice')), whole: () => FRAG };
 export async function createWorld(canvas, season) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false }); if (!gl) return null;
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' }); if (!gl) return null;
   const get = n => load(`assets/${n}.png`), pair = n => Promise.all([get(n + '-map'), get(n + '-snow')]), dressed = t => Promise.all([pair('valley-' + t), pair(t === 'winter' ? 'willow-bare' : 'willow')]);
   const [[v0, v1], camp, summit, market, harbour, ship, cl, sp] = await Promise.all([dressed(season), pair('camp'), pair('summit'), pair('market'), pair('harbour'), pair('ship'), get('clouds'), get('sprites')]), all = [v0, v1, camp, summit, market, harbour, ship];
   const later = gl.getExtension('KHR_parallel_shader_compile'), build = frag => { const prog = gl.createProgram(), parts = [];      // built off to one side, so the page stays quick while it happens
