@@ -1,4 +1,4 @@
-import { MOVES } from './maths.js?v=12251416';
+import { MOVES } from './maths.js?v=12252010';
 // Small looping pixel pictures for the project cards. Illustrations only, except the price moves, which are the real data.
 const P = { night: '#0d2226', deep: '#14332f', moss: '#1c4738', leaf: '#2a5e3f', green: '#417a43', lime: '#9aba50', pale: '#cbd766', wheat: '#e4b848', cream: '#fbe79a', white: '#f4faf5', red: '#c8503a', dark: '#8c2f2f', orange: '#ee8a55', sky: '#4289c3', navy: '#1b4d89', ice: '#9ac6d4', bark: '#4a2f26' };
 const h = (x, y = 0) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return s - Math.floor(s); };
