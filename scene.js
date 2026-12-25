@@ -51,10 +51,12 @@ export function palette(time, season) {
     return out; })();
 }
 
+// the lantern walk, from the wizard's rock round the lake and up into the forest: [x, y, how near]
+export const LAMPS = [[266, 308, 2], [287, 303, 2], [309, 300, 2], [331, 298, 2], [353, 296, 1], [375, 294, 1], [397, 292, 1], [419, 290, 1], [440, 287, 1], [460, 282, 1], [478, 275, 1], [493, 268, 1], [503, 260, 0], [503, 252, 0], [500, 245, 0], [506, 238, 0], [517, 233, 0], [528, 228, 0], [538, 223, 0], [547, 218, 0]];
 const FRAG = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform sampler2DArray maps, snows; uniform sampler2D pal, sprites; uniform vec2 view, orgA, orgB, birds[7], moon, sunAt, H, C;
-uniform float time, blend, night, dusk, snowy, alp, cover, rain, flakes, fog, wind, drift, moonTurn, moonOn, warm, work, K, aurora, sea, storm, farm, bow, wolf, yule, party, dust, flood, frost, ice, deep, row, meteors, orbit, climb; uniform vec2 radiant; uniform int A, B; uniform vec3 sunDir; out vec4 o;
+uniform float time, blend, night, dusk, snowy, alp, cover, rain, flakes, fog, wind, drift, moonTurn, moonOn, warm, work, K, aurora, sea, storm, farm, bow, wolf, yule, party, dust, flood, frost, ice, deep, row, meteors, orbit, climb, merry, skate; uniform vec2 radiant; uniform int A, B; uniform vec3 sunDir; out vec4 o;
 float hash(vec2 v){ return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 v){ vec2 i = floor(v), f = fract(v); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -179,6 +181,9 @@ void starship(ivec2 px, float dark, inout vec3 c){
 vec3 sky(ivec2 px, vec3 c){
   vec2 q = vec2(px); float veil = smoothstep(.55, 1., cover);
   float dark = smoothstep(.35, 1., night) * (1. - veil), full = moonOn * smoothstep(-.6, 1., sunDir.z);
+  if (merry > .01 && night > .35) { float go = smoothstep(.35, 1., night) * (1. - .6 * veil) * merry;      // the festive northern lights: two slow ribbons, green at the foot and violet above
+    for (int i = 0; i < 2; i++) { float n = float(i), x = q.x * .008 + n * 3.1, foot = view.y * (.43 - .13 * n) + sin(x * 1.6 + time * .10 + n) * 22. + sin(x * 3.9 - time * .17) * 9., h = (foot - q.y) / (view.y * .31); if (h <= 0. || h >= 1.) continue;
+      float ray = .35 + .65 * noise(vec2(q.x * .13 + sin(time * .2 + n) * 3., time * .2 + n * 9.)), a = smoothstep(0., .07, h) * pow(1. - h, 1.6) * ray * (.5 + .5 * noise(vec2(x * 1.5, time * .08 + n))); c += mix(vec3(.14, .84, .54), vec3(.56, .28, .84), smoothstep(.1, .65, h)) * max(0., floor(a * 8. + bayer(px) - .5)) / 8. * go * (.68 - .2 * n); } }
   if (dark > .01) { float up = smoothstep(view.y - 95., view.y - 260., q.y), by = bayer(px) - .5;
     // the milky way: a tilted band, brighter towards its heart, split by lanes of dust. A bright moon washes it out, as it really does
     vec2 e = q - vec2(view.x * .6, view.y * .27), r = vec2(e.x * .83 - e.y * .56, e.x * .56 + e.y * .83); float bend = r.y + sin(r.x * .006) * 16., u = bend / 58.;
@@ -238,6 +243,35 @@ void ground(int k, ivec2 p, ivec3 d, ivec2 px, inout vec3 c){
     if (k == 0 && p.y > 335 && p.x > 380 && d.g != 4) { float path = 356. - (float(p.x) - 380.) * .045 + 2. * sin(float(p.x) * .05); if (abs(float(p.y) - path - float((p.x / 7) & 1) * 2.) < .8 && p.x % 7 < 2) c = P(3, 1); } }      // and a fox has been past
   if (frost + deep > .5 && k != 1) { vec2 h = k == 0 ? vec2(231., 303.) : k == 2 ? vec2(634., 297.) : vec2(694., 269.); float t = mod(time, 4.6) / 1.7, dir = k == 3 ? -1. : 1.; if (t < 1.) { vec2 e = vec2(p) - h - vec2(dir * (3. + t * 9.), -t * 4.); float l = length(e * vec2(.8, 1.)); if (l < 1.2 + t * 3.4 && bayer(px) < (1. - t) * .85) c = mix(c, vec3(.94, .97, 1.) * mix(1., .55, night), .7); } }      // breath
 }
+// December: lights in the willow, lanterns up the hill, a bright star, and skaters once the lake has frozen. In January they go out a few at a time
+float bulb(int k, vec2 b){ vec2 s = k == 1 ? vec2(7., 8.) : vec2(4.), cell = floor(b / s), o = cell * s + (k == 1 ? vec2(1.) : vec2(0.)) + floor((s - (k == 1 ? 2. : 0.)) * vec2(hash(cell + 3.), hash(cell + 8.)) * .99);
+  if (hash(cell + 21.) > merry * 1.02 || at(k, ivec2(o)).g != 2) return 0.; vec2 e = abs(b - o); float l = e.x + e.y; return (l < .5 ? 1. : l < 1.5 ? .46 : l < 2.5 && k == 1 ? .15 : 0.) * (.74 + .26 * sin(time * (.9 + hash(cell) * 1.4) + hash(cell + 5.) * 40.)); }
+bool skater(vec2 e, bool big, float push, vec3 coat, inout vec3 c){                     // e is measured from the skates, facing right
+  if (!big) { if (e.y == -5. && abs(e.x) < 1.) c = vec3(.80, .60, .48); else if (e.y == -6. && abs(e.x) < 1.) c = coat * .7; else if (e.y >= -4. && e.y <= -2. && e.x >= -1. && e.x <= 0.) c = coat; else if (e.y == -1. && (e.x == 0. || e.x == -1. - floor(push * 1.6))) c = vec3(.10, .12, .2); else return false; return true; }
+  float lean = -(e.y + 5.) * .2; vec3 dim = vec3(.10, .12, .2);
+  if (length(e - vec2(2., -13.)) < 1.9) { c = e.y < -13.5 ? coat * .72 : vec3(.82, .62, .50); return true; }
+  if (e.y >= -11. && e.y <= -10. && e.x < 1. && e.x > -5. && abs(e.y + 10.5 + .6 * sin(e.x * 1.3 + time * 6.)) < .7) { c = vec3(.95, .84, .55); return true; }
+  if (e.y >= -11. && e.y <= -5. && abs(e.x - lean) < 1.8) { c = e.x < lean - .4 ? coat * .72 : coat; return true; }
+  if (abs(e.y + 8. - push) < .6 && abs(e.x - lean) < 4.6) { c = coat * .85; return true; }
+  if (e.y > -5. && e.y < 0. && (abs(e.x) < .8 || abs(e.x - (e.y + 5.) * -1.15 * push) < .8)) { c = dim; return true; }
+  if (e.y == 0. && abs(e.x) < 2.) { c = vec3(.92, .95, 1.); return true; } return false; }
+void festive(int k, ivec2 p, ivec2 src, ivec3 d, ivec2 px, inout vec3 c){
+  float dark = max(night, dusk * .75), lit = mix(.34, 1., dark); vec2 v = vec2(p); int ramp = d.r / 16; bool wet = d.g == 1 || d.g == 15;
+  if (k == 1 ? p.x > 540 && p.x < 726 && p.y > 158 && p.y < 276 : p.x > 472 && p.x < 546 && p.y > 280 && p.y < 326) {
+    if (d.g == 2 || ramp == 6) c = mix(c, min(vec3(1), c * vec3(2.5, 1.45, .72) + vec3(.13, .05, .0)), .6 * dark * merry);
+    float b = bulb(k, d.g == 2 ? vec2(src) : v); if (b > 0.) c = mix(c, b > .6 ? vec3(1., .95, .76) : vec3(1., .72, .34), min(1., b * lit * 1.05)); }
+  if (wet) { vec2 mid = k == 1 ? vec2(632., 286.) : vec2(508., 324.); float drop = v.y - mid.y, glow = exp(-length((v - mid) * (k == 1 ? vec2(.55, 1.7) : vec2(1., 3.4))) / (k == 1 ? 46. : 26.)); c += vec3(.44, .25, .08) * puff(glow, px) * dark * merry * .8;      // the tree, upside down in the water or on the ice
+    if (drop > 0. && abs(v.x - mid.x) < (k == 1 ? 92. : 36.) && drop < (k == 1 ? 56. : 11.)) { float w = d.g == 15 ? 0. : floor(sin(v.y * 1.1 + time * 1.6) * 1.5 + .5); c += vec3(1., .66, .28) * bulb(k, vec2(v.x + w, floor(mid.y - 14. - drop * (k == 1 ? 2. : 3.)))) * dark * .6; } }
+  if (k == 0 && p.y > 205 && p.y < 326 && p.x > 246 && p.x < 566) { const vec3 L[LAMPN] = vec3[LAMPN](LAMPS);
+    for (int i = 0; i < LAMPN; i++) { if (float(i) > merry * float(LAMPN)) break; vec2 e = v - L[i].xy; float z = L[i].z, R = 4.5 + z * 4.5; if (abs(e.x) > R || abs(e.y) > R) continue; float g = puff((1. - length(e * vec2(1., 1.25)) / R) * .95, px) * dark * (.9 + .1 * sin(time * 2.1 + float(i) * 2.)); if (g > 0. && ramp != 0) c = mix(c, min(vec3(1), c * vec3(2.4, 1.4, .7) + vec3(.16, .08, .01)), g * .8);
+      if (e.x == 0. && e.y > 0. && e.y < 2. + z * 2.) c = P(6, 1); if (abs(e.x) + abs(e.y) < .5 || (z > 1.5 && e.x == 0. && e.y == -1.)) c = vec3(1., .95, .74) * mix(.92, 1., dark); else if (z > .5 && abs(e.x) + abs(e.y) < (z > 1.5 ? 2. : 1.5) && e.y <= 0.) c = mix(c, vec3(1., .68, .28), mix(.75, .95, dark)); } }
+  if (dark > .05 && ramp < 5 && p.y < 170) { vec2 s = k == 1 ? vec2(625., 60.) : view.x < 500. ? vec2(249., 104.) : vec2(762., 88.), e = v - s; float l = length(e), beat = .92 + .08 * sin(time * 1.3), on = night * merry;      // the star over the peak
+    if (ramp == 0) { c += vec3(.72, .80, 1.) * puff(exp(-l / 15.) * .8, px) * .42 * on; float ax = abs(e.x), ay = abs(e.y), reach = e.y > 0. ? 15. : 9.; if (ax + ay < 2.5) c = mix(c, vec3(1., .99, .92), on); else if (ax < .5 && ay < reach * beat) c = mix(c, vec3(.94, .96, 1.), on * (1. - ay / reach) * 1.1); else if (ay < .5 && ax < 9. * beat) c = mix(c, vec3(.94, .96, 1.), on * (1. - ax / 9.)); else if (abs(ax - ay) < .5 && ax < 4.) c = mix(c, vec3(.8, .88, 1.), on * .5); }
+    else c *= 1. + .75 * puff(exp(-l / 26.), px) * on; }
+  if (skate > .5) for (int i = 0; i < 3; i++) { float f = float(i), a = time * (.17 + .035 * f) * (k == 1 ? 1. : .8) + f * 2.2; bool big = k == 1, back = sin(a) < 0.; vec2 o = floor(big ? vec2(600., 291.) + vec2(cos(a) * (196. + 18. * f), sin(a) * (34. + 3. * f)) : vec2(500., 319.) + vec2(cos(a) * (86. + 16. * f), sin(a) * (7. + f)));
+      vec2 e = v - o; if (abs(e.x) > 7. || e.y > 1. || e.y < -16.) continue; if (d.g == 3 || d.g == 4 || d.g == 7 || (back && (d.g == 2 || ramp == 6 || (big && !wet && p.x > 548 && p.x < 718)))) continue;
+      vec3 coat = i == 0 ? vec3(.78, .22, .20) : i == 1 ? vec3(.20, .46, .42) : vec3(.30, .38, .72); coat *= mix(1., .72, night); float dir = sin(a) > 0. ? -1. : 1.; if (!skater(vec2(e.x * dir, e.y), big, .5 + .5 * sin(time * 2.4 + f * 2.), coat, c) && e.y == 1. && abs(e.x) < (big ? 4. : 2.)) c *= .8; }
+}
 vec3 paint(int k, ivec2 p, ivec2 px){
   ivec2 src; ivec3 d = scene(k, p, src); open = d.r / 16 == 0 && d.g == 0; int ramp = d.r / 16, st = d.r - ramp * 16, row = ramp;
   vec2 sn = floor(texelFetch(snows, ivec3(clamp(src, ivec2(0), ivec2(959, 359)), k), 0).rg * 255. + .5); float need = sn.x, level = k >= 2 ? alp : snowy; if (d.g == 13 && ramp == 2) level = min(level, .3);      // the pot is far too hot to settle on
@@ -253,6 +287,7 @@ vec3 paint(int k, ivec2 p, ivec2 px){
     float tip = float(st) / 7., f = frost * (d.g == 4 || d.g == 2 ? .30 + .75 * tip : d.g == 8 || d.g == 9 ? .18 + .5 * tip : .40 + .35 * noise(vec2(float(p.x) * .03, float(p.y) * .12))); f = floor(f * 5. + bayer(px)) / 5.; c = mix(c, mix(P(3, 1), P(3, 4), tip), min(.86, f)); if (frost > .5 && night < .7 && hash(vec2(p)) > .996 && sin(time * 2. + hash(vec2(p) + 3.) * 40.) > .6) c = vec3(1.); }
   if (ramp == 0 && d.g == 0) c = sky(px, c);
   if (k != 1) walkers(k, p, d, c); if (k < 4) ground(k, p, d, px, c); if (k == 2) camp(p, px, d, c); if (d.g == 14 && night + dusk > .5) c = vec3(1., .78, .42);
+  if (merry + skate > .01 && k < 2) festive(k, p, src, d, px, c);
   if (k >= 4 && night + dusk > .3 && ramp != 0 && p.y >= 0) { float g = texelFetch(snows, ivec3(clamp(src, ivec2(0), ivec2(959, 359)), k), 0).b * (.93 + .07 * sin(time * 2.1 + float(p.x) * .05)); g = floor(g * 7. + bayer(px)) / 7.; c = mix(c, min(vec3(1), c * vec3(2.7, 1.75, 1.05) + vec3(.14, .07, .01)), g * max(night, dusk * .5) * .9); }      // lanterns light what is around them
   if (k == 5 && ramp == 8 && p.y > 214 && p.x < 640) { ivec3 w = at(5, p); if (w.g == 1) { float s = float(w.b) / 255.; s = floor(s * 6. + bayer(px) * .9) / 6.; vec3 reef = mix(vec3(.33, .77, .74), vec3(.80, .88, .74), s * s); c = mix(c, c * .35 + reef * (.72 + .28 * dot(c, vec3(.33))) * mix(vec3(1), vec3(.10, .20, .34), night) * mix(vec3(1), vec3(1., .74, .66), dusk), s * .74 * (1. - sea * .45)); }
     float shore = float(at(5, p).b) / 255., tide = .80 + .13 * sin(time * .7 + float(p.y) * .06); if (abs(shore - tide) < .05 + sea * .05 && noise(vec2(float(p.x) * .22 + time * .2, float(p.y) * .4)) > .38) c = mix(c, P(8, 7), .8); }      // clear water over sand, and small waves running up the beach
@@ -289,7 +324,7 @@ void main(){                                             // travel is always the
   else { vec2 full = vec2(px) + orgA; float s = pow(K, b); vec2 rel = full - mix(H, C, b); ivec2 ph = ivec2(floor(H + rel / s + .5)), pc = ivec2(floor(C + rel * K / s + .5));
     float d = length(rel * vec2(.8, 1.)) / 430.; if (pc.y > 359) pc.y = 359 - abs((pc.y - 351) % 16 - 8); bool inside = float(min(pc.x, 959 - pc.x)) > bayer(px) * 90., near = b > .999 || (inside && (b - .5) * 2.7 - d * 1.05 > bayer(px) * .22);
     c = near ? paint(B, pc, px) : paint(A, ph, px); }
-  o = vec4(c, open ? 0. : 1.); }`;
+  o = vec4(c, open ? 0. : 1.); }`.replaceAll('LAMPN', LAMPS.length).replace('(LAMPS)', `(${LAMPS.map(l => `vec3(${l.map(n => n + '.').join()})`).join()})`);
 // second pass, at the full sharpness of the screen: puts the clouds in the sky so they can drift by less than one art pixel at a time
 const SHARP = `#version 300 es
 precision highp float; precision highp int;
@@ -312,7 +347,8 @@ export const words = [312, 335], WAY = [[[507, 322], [629, 272], 2.81], [[500, 1
 
 // things that hardly ever happen. The everyday program leaves them out, which makes it far smaller and quicker, and the whole one is only built on a day that needs it
 const RARE = ['flood', 'frost', 'ice', 'deep', 'row', 'meteors', 'orbit', 'climb', 'dust', 'aurora', 'bow', 'wolf', 'party', 'storm'];
-const LEAN = FRAG.replace(/uniform float ([^;]+);/, (_, list) => `uniform float ${list.split(',').map(n => n.trim()).filter(n => !RARE.includes(n)).join(', ')}; const float ${RARE.map(n => `${n} = ${n === 'climb' ? '-1.' : '0.'}`).join(', ')};`);
+const FEST = ['merry', 'skate', 'ice'], without = names => FRAG.replace(/uniform float (time, [^;]+);/, (_, list) => `uniform float ${list.split(',').map(n => n.trim()).filter(n => !names.includes(n)).join(', ')}; const float ${names.map(n => `${n} = ${n === 'climb' ? '-1.' : '0.'}`).join(', ')};`);
+const PROGS = { lean: () => without([...RARE, 'merry', 'skate']), fest: () => without(RARE.filter(n => n !== 'ice')), whole: () => FRAG };
 export async function createWorld(canvas, season) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false }); if (!gl) return null;
   const get = n => load(`assets/${n}.png`), pair = n => Promise.all([get(n + '-map'), get(n + '-snow')]), dressed = t => Promise.all([pair('valley-' + t), pair(t === 'winter' ? 'willow-bare' : 'willow')]);
@@ -321,7 +357,7 @@ export async function createWorld(canvas, season) {
     for (const [type, src] of [[gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'], [gl.FRAGMENT_SHADER, frag]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s); parts.push(s); }
     gl.linkProgram(prog); return async () => { if (later) while (!gl.isContextLost() && !gl.getProgramParameter(prog, later.COMPLETION_STATUS_KHR)) await new Promise(ok => setTimeout(ok, 30));
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(parts.map(s => gl.getShaderInfoLog(s)).join() || gl.getProgramInfoLog(prog)); const U = {}; return { prog, u: n => U[n] ??= gl.getUniformLocation(prog, n) }; }; };
-  const sharp = await build(SHARP)(), lean = await build(LEAN)(); let main = lean, whole = null; const u = n => main.u(n), one = (n, v) => gl.uniform1f(u(n), v); gl.useProgram(main.prog);
+  const sharp = await build(SHARP)(), lean = await build(PROGS.lean())(); let main = lean; const made = { lean }; const u = n => main.u(n), one = (n, v) => gl.uniform1f(u(n), v); gl.useProgram(main.prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   const tex = (unit, name, kind, up) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(kind, gl.createTexture());
@@ -333,11 +369,11 @@ export async function createWorld(canvas, season) {
   gl.useProgram(sharp.prog); [['art', 5], ['pal', 2], ['clouds', 3]].forEach(([n, i]) => gl.uniform1i(sharp.u(n), i)); gl.useProgram(main.prog);
   tex(2, 'pal', T2, () => gl.texImage2D(T2, 0, gl.RGBA, 16, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)); gl.activeTexture(gl.TEXTURE2);
 
-  const unusual = () => st.climb >= 0 || RARE.some(k => want[k] > 0 || now[k] > .01);
-  function choose() { if (!unusual()) { main = lean; return; } if (whole?.prog) { main = whole; return; } if (whole) return; whole = {};      // carry on with the everyday one until the whole one is ready
-    build(FRAG)().then(p => { gl.useProgram(p.prog); [['maps', 0], ['snows', 1], ['pal', 2], ['clouds', 3], ['sprites', 4]].forEach(([n, i]) => gl.uniform1i(p.u(n), i)); whole = p; }).catch(e => { console.warn(e); }); }
+  const live = k => want[k] > 0 || now[k] > .01;
+  function choose() { const kind = st.climb >= 0 || RARE.some(k => k !== 'ice' && live(k)) ? 'whole' : FEST.some(live) ? 'fest' : 'lean'; if (made[kind]?.prog) { main = made[kind]; return; } if (made[kind]) return; made[kind] = {};      // carry on with the one we have until the one we want is ready
+    build(PROGS[kind]())().then(p => { gl.useProgram(p.prog); [['maps', 0], ['snows', 1], ['pal', 2], ['clouds', 3], ['sprites', 4]].forEach(([n, i]) => gl.uniform1i(p.u(n), i)); made[kind] = p; }).catch(e => { console.warn(e); }); }
   // everything below eases towards whatever the page last asked for
-  const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0, farm: 1, bow: 0, wolf: 0, yule: 0, party: 0, dust: 0, flood: 0, frost: 0, ice: 0, deep: 0, row: 0, meteors: 0, orbit: 0 }, want = { ...now }, keys = Object.keys(now);
+  const now = { night: 0, dusk: 0, dawn: 0, sea: .15, storm: 0, snowy: 0, alp: .8, cover: .3, rain: 0, flakes: 0, fog: 0, wind: .15, warm: 0, aurora: 0, farm: 1, bow: 0, wolf: 0, yule: 0, party: 0, dust: 0, flood: 0, frost: 0, ice: 0, deep: 0, row: 0, meteors: 0, orbit: 0, merry: 0, skate: 0 }, want = { ...now }, keys = Object.keys(now);
   let asked = season, cols = null, moon = { on: 0, x: .8, y: .2, turn: 0, sun: [0, 0, 1] }, sunny = { x: .8, y: .5 }, first = true; const bytes = new Uint8Array(16 * ROWS * 4);
   const st = { A: 0, B: 0, blend: 0, t: 20, vw: 1, vh: 1, css: 1, phone: 0, n: 1, slip: 60, drift: 0, odd: 0, climb: -1 }; let source = [.7, .1];
   function recolour(k) {
