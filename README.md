@@ -14,6 +14,7 @@ My projects, the maths behind two of them, and my experience. A pixel art world 
 | `sky.js` | Works out the sun, moon and season, and fetches the weather |
 | `art.js` | The small looping pictures beside each project |
 | `assets/` | Pixel maps, clouds, sprites and fonts |
+| `valley/` | A complete copy of the pixel site, so it keeps its own address at `/valley/` if the front page changes |
 
 To run it locally: `python3 -m http.server`, then open http://localhost:8000
 
