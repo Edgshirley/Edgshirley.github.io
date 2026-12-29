@@ -1,6 +1,6 @@
-import { WORK, book } from './work.js';
-import { drawPlate } from './plates.js';
-import { PEAK } from './data.js';
+import { WORK, book } from './work.js?v=3';
+import { drawPlate } from './plates.js?v=3';
+import { PEAK } from './data.js?v=3';
 const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = x => x * x * (3 - 2 * x);
 const N = WORK.length;
 
@@ -24,7 +24,7 @@ WORK.forEach((w, i) => {
   const k = document.createElement('button'); k.type = 'button'; k.setAttribute('aria-label', w.title); k.title = w.title; k.onclick = () => go(i); ticks.append(k); w.k = k;
 });
 let cur = -1, pos = 0, since = 0, size = {};
-const measure = () => { const vw = innerWidth, h = run.clientHeight, small = vw <= 760; size = { vw, h, wide: Math.round(small ? vw * .72 : Math.min(vw * .54, h * 1.55)), thin: Math.round(small ? vw * .1 : vw * .062), gap: Math.round(small ? 8 : vw * .011) }; for (const w of WORK) { w.c.style.width = size.wide + 'px'; w.c.style.height = h + 'px'; paint(w); } place(); };
+const measure = () => { const vw = innerWidth, h = run.clientHeight, small = vw <= 760; size = { vw, h, wide: Math.round(small ? vw * .66 : Math.min(vw * .47, h * 1.5)), thin: Math.round(small ? vw * .1 : vw * .055), gap: Math.round(small ? 8 : vw * .011) }; for (const w of WORK) { w.c.style.width = size.wide + 'px'; w.c.style.height = h + 'px'; paint(w); } place(); };
 const target = () => { const r = work.getBoundingClientRect(), u = clamp(-r.top / (r.height - innerHeight)) * (N - 1), i = Math.min(N - 2, Math.floor(u)); return i + ease(clamp((u - i - .22) / .56)); };
 function place() {
   const { wide, thin, gap, vw } = size, fs = WORK.map((_, i) => ease(clamp(1 - Math.abs(i - pos)))), ws = fs.map(f => thin + (wide - thin) * f); let x = 0, centre = 0; const xs = ws.map((w, i) => { const a = x; x += w + gap; return a; });
