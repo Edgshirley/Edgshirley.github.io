@@ -1,21 +1,21 @@
-import { WORK, book } from './work.js?v=7';
-import { drawPlate } from './plates.js?v=7';
-import { drawHero } from './hero.js?v=7';
-import { PEAK } from './data.js?v=7';
+import { WORK, book } from './work.js?v=8';
+import { drawPlate } from './plates.js?v=8';
+import { drawHero } from './hero.js?v=8';
+import { PEAK } from './data.js?v=8';
 const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = x => x * x * (3 - 2 * x);
 const N = WORK.length;
 
-// Loading screen: a line of characters that opens out into the mountain, then gives way to the photo it was made from.
+// Loading screen: index.html shows a short line of characters straight away. Here it opens out into the mountain, then gives way to the photo it was made from.
 let stopLoad = () => {};
 function intro() {
-  stopLoad(); if (still.matches) return; const box = document.createElement('div'); box.id = 'load'; box.setAttribute('aria-hidden', 'true'); const c = document.createElement('canvas'); box.append(c); document.body.append(box);
-  const g = c.getContext('2d'), d = Math.min(2, devicePixelRatio), W = c.width = innerWidth * d, H = c.height = innerHeight * d, img = $('#top img'), r = img.getBoundingClientRect(), S = Math.max(r.width / 2400, r.height / 1500) * d, iw = 2400 * S, ih = 1500 * S, x0 = r.left * d + (r.width * d - iw) * parseFloat(getComputedStyle(img).objectPosition) / 100, y0 = r.bottom * d - ih, xl = r.left * d, xr = r.right * d, yb = r.top * d, gx = PEAK[0].length, gy = PEAK.length, cw = iw / gx, ch = ih / gy, mark = ' .:-=+*#%@', t0 = performance.now(); let out = false;
+  const L = window.loading; if (!L || L.taken) return; L.taken = true; const { box, c } = L;
+  const g = c.getContext('2d'), d = Math.min(2, devicePixelRatio), W = c.width = innerWidth * d, H = c.height = innerHeight * d, img = $('#top img'), r = img.getBoundingClientRect(), S = Math.max(r.width / 2400, r.height / 1500) * d, iw = 2400 * S, ih = 1500 * S, x0 = r.left * d + (r.width * d - iw) * parseFloat(getComputedStyle(img).objectPosition) / 100, y0 = r.bottom * d - ih, xl = r.left * d, xr = r.right * d, yb = r.top * d, gx = PEAK[0].length, gy = PEAK.length, cw = iw / gx, ch = ih / gy, mark = ' .:-=+*#%@', now0 = performance.now(), t0 = Math.max(L.start, now0 - 700); let out = false;
   const end = () => { if (out) return; out = true; box.style.opacity = 0; setTimeout(() => { box.remove(); stop = true; }, 720); }; let stop = false; stopLoad = () => { stop = true; out = true; box.remove(); }; box.onclick = end; addEventListener('wheel', end, { once: true, passive: true }); addEventListener('touchmove', end, { once: true, passive: true }); addEventListener('keydown', end, { once: true });
-  const tick = now => { if (stop) return; const t = (now - t0) / 1000, spread = ease(clamp((t - .75) / 1.1)), mid = H / 2; g.clearRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = `${Math.round(ch * 1.05)}px ui-monospace,Menlo,Consolas,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const reach = ease(clamp(t / .7)) * (.06 + .94 * spread);
+  const tick = now => { if (stop) return; const t = Math.max(0, now - t0) / 1000, wait = Math.max(0, now - L.start) / 1000, base = L.grow(wait), spread = ease(clamp((t - .75) / 1.1)), mid = H / 2; g.clearRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = `${Math.round(ch * 1.05)}px ui-monospace,Menlo,Consolas,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const reach = ease(clamp(t / .7)) * (base + (1 - base) * spread);
     for (let y = 0; y < gy; y++) for (let x = 0; x < gx; x++) { const v = +PEAK[y][x]; if (!v) continue; const u = Math.abs(x0 + (x + .5) * cw - W / 2) / (W / 2); if (u > reach) continue; const px = x0 + (x + .5) * cw; if (px < xl || px > xr) continue; const py = mid + (y0 + (y + .5) * ch - mid) * spread; if (py < yb && spread > .9 || py > H + 20) continue; if (spread < .02 && y !== 60) continue;
-      const k = spread > .95 ? v : clamp(Math.round(4 + 3 * Math.sin(x * .55 - t * 9) * (1 - spread) + (v - 4) * spread), 1, 9); g.fillText(mark[k], x0 + (x + .5) * cw, py); }
-    if (t > 2.15 && img.complete || t > 6) end(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      const k = spread > .95 ? v : clamp(Math.round(4 + 3 * Math.sin(x * .55 - wait * 9) * (1 - spread) + (v - 4) * spread), 1, 9); g.fillText(mark[k], x0 + (x + .5) * cw, py); }
+    if (t > 2.15 && img.complete || t > 10) end(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
 }
 
 // The code and the ring over the mountain, once the loading screen has gone
@@ -56,6 +56,6 @@ const step = k => { const i = (shown + k + N) % N; fill(i); scrollTo({ top: work
 $('#more').onclick = () => show(cur); $('#shut').onclick = () => dlg.close(); $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1); dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; });
 addEventListener('keydown', e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!k) return; if (dlg.open) step(k); else if (on) go(clamp(cur + k, 0, N - 1)); });
 let ow = 0, oh = 0; new ResizeObserver(() => { if (run.clientWidth === ow && run.clientHeight === oh) return; ow = run.clientWidth; oh = run.clientHeight; measure(); }).observe(run); measure();
-if (scrollY < 10 && !location.hash) intro(); requestAnimationFrame(loop);
+if (scrollY < 10) intro(); else window.loading?.off(); requestAnimationFrame(loop);
 
 if (document.fonts) document.fonts.load("500 20px 'Libre Caslon Condensed'").then(() => WORK.forEach(paint));

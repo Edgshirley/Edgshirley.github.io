@@ -9,13 +9,31 @@
 <meta property="og:title" content="Edward Shirley"><meta property="og:description" content="MSc Computational Finance, UCL. The projects I’ve worked on."><meta property="og:type" content="website"><meta property="og:url" content="https://edgshirley.github.io/"><meta property="og:image" content="https://edgshirley.github.io/assets/share-2.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/peak.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/libre-caslon-condensed.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="preload" href="style.css?v=8" as="style">
+<link rel="modulepreload" href="work.js?v=8"><link rel="modulepreload" href="plates.js?v=8"><link rel="modulepreload" href="hero.js?v=8"><link rel="modulepreload" href="data.js?v=8"><link rel="modulepreload" href="sky.js?v=8">
+<style>#load{position:fixed;inset:0;z-index:20;background:#a1a5a9;transition:opacity .7s}#load canvas{width:100%;height:100%;display:block}</style>
 </head>
 <body>
+<script>
+// The loading screen comes first, before the styles and the words: a short line of characters that main.js opens out into the mountain.
+(() => {
+  if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'), c = document.createElement('canvas'), g = c.getContext('2d'), d = Math.min(2, devicePixelRatio), L = window.loading = { box, c, start: performance.now(), taken: false, grow: t => .08 + .3 * (1 - Math.exp(-t / 4)) };
+  box.id = 'load'; box.setAttribute('aria-hidden', 'true'); box.append(c); document.body.prepend(box);
+  L.off = () => { if (!L.taken) { L.taken = true; box.remove(); } }; setTimeout(L.off, 20000);
+  const tick = now => {
+    if (L.taken) return; const w = innerWidth, h = innerHeight, W = c.width = w * d, H = c.height = h * d, t = (now - L.start) / 1000, S = Math.max(w / 2400, Math.max(h, 560) / 1500) * d, cw = 2400 * S / 192, ch = 1500 * S / 72, x0 = (W - 2400 * S) * (w <= 760 ? .47 : .5), a = Math.min(1, t / .7), reach = a * a * (3 - 2 * a) * L.grow(t);
+    g.fillStyle = '#fff'; g.font = `${Math.round(ch * 1.05)}px ui-monospace,Menlo,Consolas,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let x = 0; x < 192; x++) { const px = x0 + (x + .5) * cw; if (Math.abs(px - W / 2) <= reach * W / 2) g.fillText(' .:-=+*#%@'[Math.max(1, Math.round(4 + 3 * Math.sin(x * .55 - t * 9)))], px, H / 2); }
+    requestAnimationFrame(tick);
+  }; requestAnimationFrame(tick);
+})();
+</script>
+<link rel="stylesheet" href="style.css?v=8">
 <header id="bar"><a class="me" href="#top">Edward Shirley</a>
 <nav aria-label="Main"><a class="far" href="#work">Projects</a><a class="far" href="#experience">Experience</a><a class="far" href="#contact">Contact</a><a class="far" href="https://github.com/Edgshirley">GitHub</a><a class="far" href="https://www.linkedin.com/in/edward-shirley-941096283/">LinkedIn</a><a class="far" href="https://x.com/egshirley">X</a><a class="cv" href="cv.pdf">Read my CV</a></nav></header>
 <main>
-<section id="top"><img src="peak.jpg" alt="A snow-covered mountain peak under a clear sky" width="2400" height="1500"><canvas id="over" aria-hidden="true"></canvas>
+<section id="top"><img src="peak.webp" fetchpriority="high" alt="A snow-covered mountain peak under a clear sky" width="2400" height="1500"><canvas id="over" aria-hidden="true"></canvas>
 <div><h1>Hi, I’m Edward.</h1><p>I’m currently pursuing an MSc in Computational Finance at UCL.</p><p>These are the projects I’ve worked on. If you’d like to talk about any of them, I’d love to hear from you.</p></div></section>
 <section id="work" aria-label="Projects I’ve worked on"><div id="stage"><div id="ticks" role="group" aria-label="Choose a project"></div><div id="run"></div>
 <div id="cap" aria-live="polite"><h2></h2><div><p></p><button id="more" type="button">Read more</button></div></div></div></section>
@@ -30,5 +48,5 @@
 </main>
 <footer id="contact"><canvas aria-hidden="true"></canvas><h2>Say hello</h2><p>You can reach me on LinkedIn, and I write up what I’m building on X.</p><div><a href="cv.pdf">Read my CV</a><a href="https://www.linkedin.com/in/edward-shirley-941096283/">LinkedIn</a><a href="https://github.com/Edgshirley">GitHub</a><a href="https://x.com/egshirley">X</a></div></footer>
 <dialog id="open" aria-labelledby="ot"><button id="shut" type="button">Close</button><article><div class="words"><h2 id="ot"></h2><p class="lead"></p><p class="when"></p><div class="text"></div><p class="tools"></p><p class="lk"></p><div class="maths"></div></div><figure><canvas id="plate" role="img"></canvas></figure></article><div class="steps"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button></div></dialog>
-<script type="module" src="main.js?v=7"></script>
+<script type="module" src="main.js?v=8" onerror="window.loading?.off()"></script>
 </body></html>

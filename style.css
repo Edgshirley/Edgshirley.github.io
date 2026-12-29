@@ -66,7 +66,6 @@ article{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(
 article h2{font:clamp(46px,5.4vw,92px)/.92 var(--serif);letter-spacing:-.02em;text-wrap:balance}.lead{font-size:22px;line-height:1.35;margin-top:18px}.when{margin:4px 0 26px}.tools{font-size:16px;opacity:.85}.lk{margin-top:8px}.maths:not(:empty){border-top:1px solid;margin-top:26px;padding-top:20px;max-width:34em}.maths h3{font:26px/1.1 var(--serif);margin:0}.maths .fx{font:23px/1.3 var(--serif);margin:12px 0}.maths p{font-size:17px}.text p{font-size:19px;line-height:1.55;max-width:31em;margin-bottom:1em}.lk:empty{display:none}
 #plate{display:block;width:100%;aspect-ratio:4/3}figcaption{font-size:16px;max-width:36em;padding-top:14px}
 .steps{position:fixed;left:3vw;bottom:24px;display:flex;gap:12px}.steps button{background:var(--b)}
-#load{position:fixed;inset:0;z-index:20;background:#a1a5a9;transition:opacity .7s}#load canvas{width:100%;height:100%;display:block}
 @media(max-width:760px){footer canvas{display:none}
 .far{display:none}#top div{top:92px;left:20px;right:20px}#bar{padding:14px 20px}
 #top img{object-position:47% 100%}#ticks{left:20px;top:78px}#ticks button{width:46px}#ticks button::after{background:repeating-linear-gradient(90deg,transparent 0 8px,#8d9294 8px 9px)}
