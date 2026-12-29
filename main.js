@@ -1,6 +1,6 @@
-import { WORK, book } from './work.js?v=3';
-import { drawPlate } from './plates.js?v=3';
-import { PEAK } from './data.js?v=3';
+import { WORK, book } from './work.js?v=4';
+import { drawPlate } from './plates.js?v=4';
+import { PEAK } from './data.js?v=4';
 const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = x => x * x * (3 - 2 * x);
 const N = WORK.length;
 
@@ -24,7 +24,7 @@ WORK.forEach((w, i) => {
   const k = document.createElement('button'); k.type = 'button'; k.setAttribute('aria-label', w.title); k.title = w.title; k.onclick = () => go(i); ticks.append(k); w.k = k;
 });
 let cur = -1, pos = 0, since = 0, size = {};
-const measure = () => { const vw = innerWidth, h = run.clientHeight, small = vw <= 760; size = { vw, h, wide: Math.round(small ? vw * .66 : Math.min(vw * .47, h * 1.5)), thin: Math.round(small ? vw * .1 : vw * .055), gap: Math.round(small ? 8 : vw * .011) }; for (const w of WORK) { w.c.style.width = size.wide + 'px'; w.c.style.height = h + 'px'; paint(w); } place(); };
+const measure = () => { const vw = innerWidth, h = run.clientHeight, small = vw <= 760; size = { vw, h, wide: Math.round(small ? vw * .66 : Math.min(vw * .47, h * 1.5)), thin: Math.round(small ? vw * .1 : vw * .055), gap: Math.round(small ? 8 : vw * .011) }; const st = $('#stage').style; st.setProperty('--x', (vw - size.wide) / 2 + 'px'); st.setProperty('--w', size.wide + 'px'); for (const w of WORK) { w.c.style.width = size.wide + 'px'; w.c.style.height = h + 'px'; paint(w); } place(); };
 const target = () => { const r = work.getBoundingClientRect(), u = clamp(-r.top / (r.height - innerHeight)) * (N - 1), i = Math.min(N - 2, Math.floor(u)); return i + ease(clamp((u - i - .22) / .56)); };
 function place() {
   const { wide, thin, gap, vw } = size, fs = WORK.map((_, i) => ease(clamp(1 - Math.abs(i - pos)))), ws = fs.map(f => thin + (wide - thin) * f); let x = 0, centre = 0; const xs = ws.map((w, i) => { const a = x; x += w + gap; return a; });
@@ -38,7 +38,7 @@ const big = t => drawPlate(plate, WORK[shown].plate, t);
 let foot = false; const fc = $('#contact canvas'); new IntersectionObserver(e => { foot = e[0].isIntersecting; }).observe($('#contact'));
 let on = false, last = 0; new IntersectionObserver(e => { on = e[0].isIntersecting; }).observe($('#stage'));
 const loop = now => { requestAnimationFrame(loop); $('#bar').classList.toggle('past', scrollY > innerHeight * .6); $('#bar').classList.toggle('solid', $('#experience').getBoundingClientRect().top < 90); const beat = now - last > 30;
-  if (dlg.open) { if (!still.matches && beat) { last = now; big((now - t1) / 1000); } return; } if (foot && beat && !(still.matches && fc.width === fc.offsetWidth * 2)) { last = now; fc.width = fc.offsetWidth * 2; fc.height = fc.offsetHeight * 2; const g = fc.getContext('2d'); g.fillStyle = g.strokeStyle = '#7f9c8f'; if (fc.width) book(g, fc.width, fc.height, still.matches ? 0 : now / 1000); } if (!on) return;
+  if (dlg.open) { if (!still.matches && beat) { last = now; big((now - t1) / 1000); } return; } if (foot && beat && !(still.matches && fc.width === fc.offsetWidth * 2)) { last = now; fc.width = fc.offsetWidth * 2; fc.height = fc.offsetHeight * 2; const g = fc.getContext('2d'); g.fillStyle = g.strokeStyle = '#8d9294'; if (fc.width) book(g, fc.width, fc.height, still.matches ? 0 : now / 1000); } if (!on) return;
   const to = target(), d = to - pos; if (Math.abs(d) > .0004) { pos = still.matches ? to : pos + d * .16; place(); }
   if (!still.matches && beat) { const w = WORK[cur]; w.t = (now - since) / 1000 + .6; paint(w); } if (beat) last = now; };
 
