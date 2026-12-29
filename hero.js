@@ -1,7 +1,7 @@
 // The opening screen: a few lines of code type out in the sky, then run one at a time while a ring of candlesticks is drawn around the peak.
 // Everything is drawn in the photo's own pixels (2400 x 1500), so it stays fixed to the mountain at any size.
-import { SKY } from './sky.js?v=7';
-import { MOVES } from './data.js?v=7';
+import { SKY } from './sky.js?v=8';
+import { MOVES } from './data.js?v=8';
 const { sin, cos, abs, max, min, floor, PI } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), ease = x => x * x * (3 - 2 * x);
 const rnd = i => { const s = sin(i * 127.1 + 11.7) * 43758.5; return s - floor(s); }, CX = 1136, CY = 985, R = 830, INK = '#17191a', RUST = '#a8432a', PALE = '#ffffff', MONO = 'ui-monospace,Menlo,Consolas,monospace';
 const outline = x => { const u = clamp(x / 8, 0, SKY.length - 1.001), i = floor(u); return SKY[i] + (SKY[i + 1] - SKY[i]) * (u - i); };
