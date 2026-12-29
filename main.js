@@ -1,7 +1,7 @@
-import { WORK, book } from './work.js?v=5';
-import { drawPlate } from './plates.js?v=5';
-import { drawHero } from './hero.js?v=5';
-import { PEAK } from './data.js?v=5';
+import { WORK, book } from './work.js?v=6';
+import { drawPlate } from './plates.js?v=6';
+import { drawHero } from './hero.js?v=6';
+import { PEAK } from './data.js?v=6';
 const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = x => x * x * (3 - 2 * x);
 const N = WORK.length;
 
