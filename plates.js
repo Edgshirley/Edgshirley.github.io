@@ -1,5 +1,5 @@
 // The six project pictures: the same scenes and movement as the pixel site, drawn smooth. Illustrations only, except the price moves, which are the real data.
-import { MOVES } from './data.js';
+import { MOVES } from './data.js?v=3';
 const { sin, cos, abs, max, min, exp, log10, sqrt, floor, round, PI } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), ease = x => x * x * (3 - 2 * x);
 const h = (x, y = 0) => { const s = sin(x * 127.1 + y * 311.7) * 43758.5; return s - floor(s); }, n1 = x => { const i = floor(x), f = x - i, u = f * f * f * (f * (f * 6 - 15) + 10); return h(i) * (1 - u) + h(i + 1) * u; };
 const box = (g, c, x, y, w, k, r = 0) => { if (w <= 0 || k <= 0) return; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, k, min(r, w / 2, k / 2)); g.fill(); }, ball = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, max(0, r), 0, 7); g.fill(); };

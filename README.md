@@ -16,4 +16,6 @@ My projects, experience and education. Plain HTML, CSS and JavaScript, with no b
 
 To run it locally: `python3 -m http.server`, then open http://localhost:8000
 
+After changing a script or the styles, raise the `?v=` number everywhere it appears, so browsers fetch the new version.
+
 Nothing about visitors is stored.
