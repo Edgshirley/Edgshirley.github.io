@@ -1,6 +1,7 @@
-import { WORK, book } from './work.js?v=4';
-import { drawPlate } from './plates.js?v=4';
-import { PEAK } from './data.js?v=4';
+import { WORK, book } from './work.js?v=5';
+import { drawPlate } from './plates.js?v=5';
+import { drawHero } from './hero.js?v=5';
+import { PEAK } from './data.js?v=5';
 const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = x => x * x * (3 - 2 * x);
 const N = WORK.length;
 
@@ -16,6 +17,10 @@ function intro() {
       const k = spread > .95 ? v : clamp(Math.round(4 + 3 * Math.sin(x * .55 - t * 9) * (1 - spread) + (v - 4) * spread), 1, 9); g.fillText(mark[k], x0 + (x + .5) * cw, py); }
     if (t > 2.15 && img.complete || t > 6) end(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
 }
+
+// The code and the ring over the mountain, once the loading screen has gone
+const over = $('#over'); let sky = true, heroStart = 0, heroLast = 0; new IntersectionObserver(e => { sky = e[0].isIntersecting; }).observe(over);
+const hero = now => { requestAnimationFrame(hero); if ($('#load')) { heroStart = now + 300; return; } if (!sky || now < heroStart || now - heroLast < (still.matches ? 400 : 30)) return; heroLast = now; drawHero(over, $('#top img'), $('#top div'), still.matches ? 0 : (now - heroStart) / 1000, still.matches); }; requestAnimationFrame(hero);
 
 // The sideways run
 const run = $('#run'), ticks = $('#ticks'), work = $('#work'), cap = $('#cap');

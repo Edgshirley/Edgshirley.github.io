@@ -8,6 +8,7 @@ My projects, experience and education. Plain HTML, CSS and JavaScript, with no b
 | --- | --- |
 | `index.html`, `style.css` | The words and how they look |
 | `main.js` | The loading screen, the sideways run of projects and the project pages |
+| `hero.js`, `sky.js` | The code and the ring of candlesticks over the mountain, and the mountain's outline |
 | `work.js` | The words for each project, and the pattern behind "Say hello" |
 | `plates.js` | The animated picture for each project |
 | `data.js` | Price moves used in the price generator picture, and the character map for the loading screen |
