@@ -1,5 +1,5 @@
 // The six project pictures: the same scenes and movement as the pixel site, drawn smooth. Illustrations only, except the price moves, which are the real data.
-import { MOVES } from './data.js?v=9';
+import { MOVES } from './data.js?v=10';
 const { sin, cos, abs, max, min, exp, log10, sqrt, floor, round, PI } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), ease = x => x * x * (3 - 2 * x);
 const h = (x, y = 0) => { const s = sin(x * 127.1 + y * 311.7) * 43758.5; return s - floor(s); }, n1 = x => { const i = floor(x), f = x - i, u = f * f * f * (f * (f * 6 - 15) + 10); return h(i) * (1 - u) + h(i + 1) * u; };
 const box = (g, c, x, y, w, k, r = 0) => { if (w <= 0 || k <= 0) return; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, k, min(r, w / 2, k / 2)); g.fill(); }, ball = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, max(0, r), 0, 7); g.fill(); };
@@ -31,7 +31,7 @@ const bot = (r, t) => { const u = ((t / LAP) % 1 + 1) % 1, S = STEPS[r], L = S.f
 const gem = (g, x, y, r) => { const f = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a * r, y + b * r)); g.fill(); }; f(GEM, [0, -1], [.78, -.25], [0, 1], [-.78, -.25]); f('#dccbe6', [0, -1], [.78, -.25], [0, -.05]); f('#957aab', [0, 1], [-.78, -.25], [0, -.05]); };
 function arena(g, W, H, t) {
   const S = 200 / 16, X = u => u * W, Y = v => v * H, R = 5.4, two = (list, f) => list.forEach(p => { f(p, 0); f(p, 1); });
-  for (let y = 0; y * S < H; y++) for (let x = 0; x < 16; x++) if ((x + y) % 2) box(g, '#212527', x * S, y * S, S, S);
+  for (let y = 0; y * S < H; y++) for (let x = 0; x * S < W; x++) if ((x + y) % 2) box(g, '#212527', x * S, y * S, S, S);
   two(WALLS, ([u, v, w, k], m) => { const x = X(m ? 1 - u - w : u), y = Y(m ? 1 - v - k : v); box(g, '#2f3638', x, y, X(w), Y(k), 2.6); box(g, '#465053', x, y, X(w), Y(k) - 2.2, 2.6); });
   for (const m of [0, 1]) { const [u, v] = m ? flip(HOME) : HOME, x = X(u), y = Y(v), c = SIDE[m]; box(g, c[2], x - 10.5, y - 10.5, 21, 21, 4); box(g, c[0], x - 8, y - 8, 16, 16, 2.8); box(g, '#16191a', x - 4.6, y - 4.6, 9.2, 9.2, 2); }
   const cx = W / 2, cy = H / 2, crew = []; let glow = 0;
@@ -53,7 +53,7 @@ const art = {
     D.k.forEach((m, i) => { const a = up(D.p[i]) * ease(clamp(k * 2.2 - abs(m) / 20)); box(g, D.p[i] > q(m) * 10 ? '#c4563a' : '#a8a294', X(m) - bw * .38, base - a, bw * .76, a, .7); }); line(g, '#fff', 1.1, range(-21, 21, .1).map(m => [X(m), base - up(q(m))]).filter(p => p[1] < base - .3)); line(g, '#cfc9bd', .7, [[W * .02, base], [W * .98, base]]);
   },
   cards(g, W, H, t) {
-    const gl = g.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, W * .7); gl.addColorStop(0, '#5a1d23'); gl.addColorStop(1, '#350e12'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
+    const gl = g.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, W * .7); gl.addColorStop(0, '#5a1d23'); gl.addColorStop(1, '#350e12'); g.fillStyle = gl;
     const cw = 27, ch = 38.5, gap = 6, x0 = W / 2 - 2 * (cw + gap), y = H * .46, cyc = t % 10;
     DEAL.forEach(([r, s], i) => { const k = ease(clamp(min((cyc - .5 - i * .75) * 1.5, (10 - cyc) * 2))), sq = max(.02, abs(cos(k * PI))), lift = sin(k * PI) * 4; g.save(); g.translate(x0 + i * (cw + gap), y - lift); g.globalAlpha = .3; box(g, '#000', -cw / 2 * sq + 1, -ch / 2 + 1.8 + lift, cw * sq, ch, 2.6); g.globalAlpha = 1; g.scale(sq, 1);
       if (k > .5) { const c = s === 'h' || s === 'd' ? '#a3262c' : '#21090c'; box(g, '#f3e6de', -cw / 2, -ch / 2, cw, ch, 2.6); const pip = (x, y, z) => { g.save(); g.translate(x, y); g.scale(z, z); g.fillStyle = c; g.beginPath(); SUIT[s](g); g.fill(); g.restore(); }; pip(0, 1, 7); for (const o of [0, PI]) { g.save(); g.rotate(o); g.fillStyle = c; g.font = "500 9px 'Libre Caslon Condensed',serif"; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(r, -cw / 2 + 4.8, -ch / 2 + 8.6); g.restore(); } }
@@ -65,14 +65,30 @@ const art = {
     g.globalAlpha = 1; if (c < 3.5) return; const y = H * .07 + (rows - .5) * rh, a = ease(clamp((c - 3.5) * 2)), w = half(rows - 1); box(g, '#fff', mid - w * a, y - rh * .26, w * 2 * a, rh * .52, 1); const r = clamp((c - 3.6) / 1.1); if (r < 1) { g.globalAlpha = 1 - r; g.strokeStyle = '#fff'; g.lineWidth = .8; g.beginPath(); g.ellipse(mid, y, w + 14 + r * 18, rh * .5 + r * 9, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
   },
   forecast(g, W, H, t) {
-    rules(g, W, H, '#4c3428'); const f = x => H * .58 - (n1(x * .042 + 2) - .5) * H * .5 - (n1(x * .16) - .5) * H * .045 - exp(-(((x / W - .34) / .09) ** 2)) * H * .22, cut = W * (.42 + .36 * (.5 - .5 * cos(t * .3))), F = f(cut), mid = x => F + (f(x) - F) * .4 * ease(clamp((x - cut) / 30)), s = x => sqrt(x - cut) * H * .017 + (x - cut) * H * .0008;
+    rules(g, W, H, '#4c3428'); const f = x => H * .58 - (n1(x * .042 + 2) - .5) * H * .5 - (n1(x * .16) - .5) * H * .045 - exp(-(((x / W - .34) / .09) ** 2)) * H * .22, cut = W * (.42 + .36 * (.5 - .5 * cos(t * .3))), F = f(cut), mid = x => F + (f(x) - F) * .4 * ease(clamp((x - cut) / 30)), s = x => (sqrt(x - cut) * H * .017 + (x - cut) * H * .0008) * sqrt(min(1, 230 / W));
     const past = range(0, cut, 1).map(x => [x, f(x)]), next = range(cut, W, 1), fill = g.createLinearGradient(0, H * .3, 0, H); fill.addColorStop(0, '#7d5947'); fill.addColorStop(1, '#4f3629'); g.fillStyle = fill; g.beginPath(); g.moveTo(0, H); past.forEach(p => g.lineTo(...p)); g.lineTo(cut, H); g.fill();
     for (const [k, a] of [[1.9, .16], [1.15, .2], [.55, .26]]) { g.globalAlpha = a; g.fillStyle = '#e59a78'; g.beginPath(); next.forEach((x, i) => g[i ? 'lineTo' : 'moveTo'](x, mid(x) - s(x) * k)); [...next].reverse().forEach(x => g.lineTo(x, mid(x) + s(x) * k)); g.fill(); } g.globalAlpha = 1;
     line(g, '#f2b394', 1.4, next.map(x => [x, mid(x)]), [4, 2.6]); line(g, '#f1e2d4', 1.7, past); line(g, '#fff', .6, [[cut, 0], [cut, H]], [2.5, 2.5]); ball(g, '#fff', cut, F, 2.4);
   },
 };
-const GROUND = { market: '#112720', battle: '#1b1e20', tails: '#23211e', cards: '#3b1115', book: '#343937', forecast: '#3a261d' };
+
+// One palette: everything in the greys of the mountain photo, with the ring's rust kept for the part that matters.
+const BASE = new Set(['#112720', '#350e12']), seen = new Map(), PANEL = '#212426';
+const mono = c => {
+  if (typeof c !== 'string' || c[0] !== '#' || c.length === 9 && c.endsWith('00') || c === PANEL) return c; if (BASE.has(c)) return PANEL; if (seen.has(c)) return seen.get(c); const n = c.length < 6 ? [...c.slice(1)].map(x => parseInt(x + x, 16)) : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), a = c.length === 9 ? c.slice(7) : '', hi = Math.max(...n), lo = Math.min(...n), L = (hi + lo) / 510, sat = hi === lo ? 0 : (hi - lo) / (255 * (1 - Math.abs(2 * L - 1))), warm = n[0] === hi && n[1] <= n[0] * .8 && n[2] < n[0] * .75, y = (.3 * n[0] + .59 * n[1] + .11 * n[2]) / 255;
+  const mix = (p, q, k) => p.map((v, i) => Math.round(v + (q[i] - v) * k)), out = warm && sat > .33 && L > .3 ? mix([150, 72, 52], [226, 140, 112], clamp01((L - .35) / .4)) : mix([19, 21, 22], [246, 247, 246], y * y * .25 + y * .75), r = '#' + out.map(v => v.toString(16).padStart(2, '0')).join('') + a; seen.set(c, r); return r;
+}, clamp01 = v => Math.max(0, Math.min(1, v)), proto = CanvasRenderingContext2D.prototype, tinted = new WeakSet();
+function tint(g) { if (tinted.has(g)) return; tinted.add(g); for (const k of ['fillStyle', 'strokeStyle']) { const p = Object.getOwnPropertyDescriptor(proto, k); Object.defineProperty(g, k, { get() { return p.get.call(g); }, set(v) { p.set.call(g, mono(v)); } }); } for (const k of ['createLinearGradient', 'createRadialGradient']) { const f = proto[k]; g[k] = (...a) => { const q = f.apply(g, a), add = q.addColorStop.bind(q); q.addColorStop = (o, c) => add(o, mono(c)); return q; }; } }
 export function drawPlate(c, name, t) {
-  const w = c.offsetWidth, k = c.offsetHeight, d = min(2, devicePixelRatio); if (!w || !k) return; const pw = round(w * d), ph = round(k * d); if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
-  const g = c.getContext('2d'), s = pw / 200; g.setTransform(s, 0, 0, s, 0, 0); g.globalAlpha = 1; g.fillStyle = GROUND[name]; g.fillRect(0, 0, 200, ph / s); art[name](g, 200, ph / s, t);
+  const d = min(2, devicePixelRatio), pw = round(c.offsetWidth * d), ph = round(c.offsetHeight * d); if (!pw || !ph) return; if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+  const g = c.getContext('2d'), small = innerWidth <= 760 || innerWidth < innerHeight, R = ROOM[name]; tint(g);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = PANEL; g.fillRect(0, 0, pw, ph);
+  if (c === plate) {                                       // the opened project: the picture has the canvas to itself
+    const s = pw / max(250, pw / ph * 156), W = pw / s, H = ph / s, w = R ? min(W * .92, H * R) : W, k = name === 'battle' ? w / R : H; g.setTransform(s, 0, 0, s, 0, 0); g.save(); g.translate((W - w) / 2, H - k); g.beginPath(); g.roundRect(0, 0, w, k, name === 'battle' ? 3 : 0); g.clip(); art[name](g, w, k, t); g.restore(); return;
+  }
+  // in the sideways run: the picture on the right of a wide frame (or the top of a tall one), with room for the words
+  const z = ph / (small ? 330 : 165), W = pw / z, H = ph / z, x0 = small ? 0 : W * .33, aw = W - x0, ah = small ? H * .56 : H, w = R ? min(aw * .9, ah * .84 * R) : aw, k = R ? (name === 'battle' ? w / R : ah * .84) : ah * .86, q = name === 'cards' && !small ? 1.12 : 1;
+  g.setTransform(z, 0, 0, z, 0, 0); g.save(); g.translate(x0 + (aw - w) / 2, R ? (ah - k) / 2 : ah - k); g.beginPath(); g.rect(0, 0, w, k); g.clip(); g.scale(q, q); art[name](g, w / q, k / q, t); g.restore();
+  if (!R) { const f = small ? g.createLinearGradient(0, ah * .8, 0, ah) : g.createLinearGradient(x0, 0, x0 + aw * .3, 0); f.addColorStop(small ? 1 : 0, PANEL); f.addColorStop(small ? 0 : 1, PANEL + '00'); g.fillStyle = f; small ? g.fillRect(0, ah * .8, W, ah * .2 + 1) : g.fillRect(x0 - 1, 0, aw * .3 + 1, H); }
 }
+const plate = document.querySelector('#plate'), ROOM = { battle: 1.4, tails: 2.2, cards: 1.9, book: 2 };
