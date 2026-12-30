@@ -73,3 +73,16 @@ article h2{font:clamp(46px,5.4vw,92px)/.92 var(--serif);letter-spacing:-.02em;te
 #education,#skills{padding-top:0!important}.rows{display:block;padding-inline:20px}.rows h2{margin-bottom:34px}dl div{grid-template-columns:minmax(0,1fr) auto;gap:6px 16px}dl dd:nth-of-type(1){grid-row:2;grid-column:1/-1}dd.d{max-width:7em}dt{font-size:25px}dd.d{padding-top:3px}
 footer{padding-inline:20px;display:block}footer h2{margin-bottom:22px}article{display:flex;flex-direction:column;align-items:stretch;gap:30px;padding:84px 20px 30px;min-height:0}.steps{position:static;padding:0 20px 32px}#shut{right:20px;top:14px}.text p{font-size:18px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* Projects, carrying on from the opening: wide dark frames with the words inside, rising over the mountain */
+body{--g:#17191a;--t:#f0f1f0}dialog{--b:#212426;--i:#f0f1f0}
+body #top{position:sticky;top:0;z-index:0}#work,.rows,footer{position:relative;z-index:1}
+body #stage{background:var(--g);color:var(--t)}body #run{inset:0}body #run button{left:calc(50% - var(--w0)/2);top:96px;width:var(--w0);height:var(--h0);border-radius:2px;background:#212426}body #run canvas{left:0;width:100%;height:100%;transform:none}
+body #cap{left:calc(50% - var(--w0)/2 + 44px);width:clamp(260px,25vw,400px);height:auto;top:auto;bottom:136px;padding:0;pointer-events:none;z-index:8}body #cap>*{opacity:var(--f,1)}body #cap button{pointer-events:auto}
+body #cap h2{font-size:clamp(34px,3.5vw,58px);line-height:1.02}body #cap p{font-size:clamp(16px,1.25vw,19px);line-height:1.4;margin-top:14px;color:#c3c7c8}
+body #more{background:var(--t);color:var(--g);font-size:16px;padding:11px 24px;margin-top:22px}body #more:hover{opacity:.85}
+body #ticks{z-index:8;left:3vw;right:3vw;top:auto;bottom:26px;gap:14px;align-items:stretch}body #ticks button{flex:1;width:auto;height:auto;display:block;text-align:left;padding-top:12px;font-size:14px;line-height:1.3;color:#a3a8aa}
+body #ticks button::before{position:absolute;top:0;left:0;width:100%;height:1px;background:#5d6365}body #ticks button::after{content:attr(title);display:block;height:auto;background:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body #ticks button[aria-current=true]{color:var(--t)}body #ticks button[aria-current=true]::before{width:100%;height:2px;background:var(--t)}
+.dark #bar{color:#f0f1f0}.dark .cv{background:#f0f1f0;color:#17191a}.dark .cv:hover{background:#cfd2d2}
+@media(max-width:760px),(orientation:portrait){body #run button{top:84px}body #cap{left:32px;right:32px;width:auto;bottom:76px}body #cap h2{font-size:34px}body #ticks{left:20px;right:20px;bottom:14px;gap:8px}body #ticks button{height:22px;padding:0}body #ticks button::after{content:none}}
