@@ -1,5 +1,5 @@
 // The six projects, in the words of the valley site, with the picture for each. book() is the moving pattern behind "Say hello".
-import { MOVES } from './data.js?v=8';
+import { MOVES } from './data.js?v=9';
 const { sin, cos, atan2, abs, max, exp, PI, floor } = Math, rnd = n => { const s = sin(n * 127.1) * 43758.5453; return s - floor(s); }, dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, max(0, r), 0, 7); g.fill(); };
 const PATH = (() => { const D = MOVES.osmium, pick = u => { let s = 0; for (let i = 0; i < D.k.length; i++) { s += D.p[i]; if (u < s) return D.k[i]; } return 0; }, a = []; let v = 0; for (let i = 0; i < 480; i++) { v = v * .93 + pick(rnd(i + 11)) * .34; a.push(v); } return a.map((_, i) => { let s = 0; for (let k = -2; k <= 2; k++) s += a[(i + k + 480) % 480]; return s / 5; }); })();
 export function book(g, w, h, t) {
