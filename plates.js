@@ -1,5 +1,5 @@
 // The six project pictures: the same scenes and movement as the pixel site, drawn smooth. Illustrations only, except the price moves, which are the real data.
-import { MOVES } from './data.js?v=10';
+import { MOVES } from './data.js?v=11';
 const { sin, cos, abs, max, min, exp, log10, sqrt, floor, round, PI } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), ease = x => x * x * (3 - 2 * x);
 const h = (x, y = 0) => { const s = sin(x * 127.1 + y * 311.7) * 43758.5; return s - floor(s); }, n1 = x => { const i = floor(x), f = x - i, u = f * f * f * (f * (f * 6 - 15) + 10); return h(i) * (1 - u) + h(i + 1) * u; };
 const box = (g, c, x, y, w, k, r = 0) => { if (w <= 0 || k <= 0) return; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, k, min(r, w / 2, k / 2)); g.fill(); }, ball = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, max(0, r), 0, 7); g.fill(); };
@@ -87,7 +87,7 @@ export function drawPlate(c, name, t) {
     const s = pw / max(250, pw / ph * 156), W = pw / s, H = ph / s, w = R ? min(W * .92, H * R) : W, k = name === 'battle' ? w / R : H; g.setTransform(s, 0, 0, s, 0, 0); g.save(); g.translate((W - w) / 2, H - k); g.beginPath(); g.roundRect(0, 0, w, k, name === 'battle' ? 3 : 0); g.clip(); art[name](g, w, k, t); g.restore(); return;
   }
   // in the sideways run: the picture on the right of a wide frame (or the top of a tall one), with room for the words
-  const z = ph / (small ? 330 : 165), W = pw / z, H = ph / z, x0 = small ? 0 : W * .33, aw = W - x0, ah = small ? H * .56 : H, w = R ? min(aw * .9, ah * .84 * R) : aw, k = R ? (name === 'battle' ? w / R : ah * .84) : ah * .86, q = name === 'cards' && !small ? 1.12 : 1;
+  const z = small ? ph / 330 : min(ph / 165, pw / 325), W = pw / z, H = ph / z, x0 = small ? 0 : W * .33, aw = W - x0, ah = small ? H * .56 : H, w = R ? min(aw * .9, ah * .84 * R) : aw, k = R ? (name === 'battle' || !small ? w / R : ah * .84) : ah * .86, q = name === 'cards' && !small ? 1.12 : 1;
   g.setTransform(z, 0, 0, z, 0, 0); g.save(); g.translate(x0 + (aw - w) / 2, R ? (ah - k) / 2 : ah - k); g.beginPath(); g.rect(0, 0, w, k); g.clip(); g.scale(q, q); art[name](g, w / q, k / q, t); g.restore();
   if (!R) { const f = small ? g.createLinearGradient(0, ah * .8, 0, ah) : g.createLinearGradient(x0, 0, x0 + aw * .3, 0); f.addColorStop(small ? 1 : 0, PANEL); f.addColorStop(small ? 0 : 1, PANEL + '00'); g.fillStyle = f; small ? g.fillRect(0, ah * .8, W, ah * .2 + 1) : g.fillRect(x0 - 1, 0, aw * .3 + 1, H); }
 }
